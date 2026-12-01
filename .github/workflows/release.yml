@@ -1,0 +1,73 @@
+name: Release
+
+# Se dispara al empujar una etiqueta v* (v0.1.1, v0.2.0…). El número de versión
+# sale de tauri.conf.json; la etiqueta debe coincidir.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # mpv no cabe en el repositorio (116 MB), así que se baja aquí.
+      - name: Traer mpv
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $rel = Invoke-RestMethod `
+            -Uri "https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest" `
+            -Headers @{ "User-Agent" = "cinevia-ci" }
+          $asset = $rel.assets |
+            Where-Object { $_.name -match '^mpv-x86_64-\d+-git-[0-9a-f]+\.7z$' } |
+            Select-Object -First 1
+          if (-not $asset) { throw "sin asset de mpv x86_64 en $($rel.tag_name)" }
+          Write-Host "mpv: $($asset.name)"
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile mpv.7z
+          New-Item -ItemType Directory -Force -Path src-tauri/resources/mpv | Out-Null
+          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { $sevenZip = "7z" }
+          & $sevenZip x mpv.7z -osrc-tauri/resources/mpv -y | Out-Null
+          if (-not (Test-Path src-tauri/resources/mpv/mpv.exe)) {
+            throw "mpv.exe no apareció tras descomprimir"
+          }
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar y publicar
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Cinevia __VERSION__"
+          releaseBody: |
+            Instalador de Windows x64. Lleva mpv dentro.
+
+            Actualización automática: las instalaciones anteriores se actualizan
+            solas desde este release.
+          releaseDraft: false
+          prerelease: false
+          # Sube también `latest.json`, que es lo que consulta el updater.
+          includeUpdaterJson: true

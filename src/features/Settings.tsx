@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { api, errorText } from "../lib/api";
 import type { AddonInfo, NetState, Settings as SettingsData } from "../lib/types";
 import { ErrorState, Loading } from "../components/States";
+import { UpdateCard } from "../components/UpdateCard";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -499,6 +500,14 @@ export function Settings() {
           <Row
             label="Datos en este equipo"
             hint="Los ajustes, el historial y las descargas viven en tu equipo; no hay sincronización en la nube."
+          />
+        </Card>
+
+        <Card title="Actualizaciones">
+          <UpdateCard />
+          <Row
+            label="Cómo funciona"
+            hint="La app compara su versión con la última release del repositorio y descarga la nueva firmada. En el arranque solo comprueba una vez."
           />
         </Card>
       </div>

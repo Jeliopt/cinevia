@@ -34,6 +34,28 @@ node scripts\check-logic.ts          # lógica de catálogos, filtros y recomend
 cd src-tauri; cargo test --lib       # motor de torrents, con sembrador local
 ```
 
+## Actualizaciones
+
+La app se actualiza sola. Al arrancar compara su versión con el `latest.json` de
+la última release de este repositorio; si hay una nueva, sale un aviso con el
+botón **Actualizar**. También se puede lanzar a mano desde Ajustes →
+Actualizaciones.
+
+Cada release va firmada: el manifiesto lleva la firma del instalador y la app
+solo instala lo que verifica con la clave pública de `tauri.conf.json`. La clave
+privada vive en los secretos de GitHub (`TAURI_SIGNING_PRIVATE_KEY`), nunca en el
+repositorio.
+
+### Publicar una versión nueva
+
+1. Sube el número en `package.json`, `src-tauri/Cargo.toml` y
+   `src-tauri/tauri.conf.json` (los tres a la vez).
+2. `git tag v0.1.2 && git push origin v0.1.2`.
+
+El flujo `.github/workflows/release.yml` compila en Windows, baja mpv, firma y
+publica el instalador y el `latest.json`. Las instalaciones anteriores se
+actualizan solas.
+
 ---
 
 ## Qué hace

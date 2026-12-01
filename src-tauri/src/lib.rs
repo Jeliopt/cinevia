@@ -55,6 +55,10 @@ const APP_VERSION: &str = "0.1.0";
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // El updater habla con el `latest.json` de la última release del repo.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // Tras instalar, hay que reiniciar: eso lo hace este plugin.
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;

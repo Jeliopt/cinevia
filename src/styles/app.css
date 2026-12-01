@@ -1037,6 +1037,17 @@
   color: #f7d774;
 }
 
+/* Aviso de versión nueva: acento de marca, no alarma. */
+.banner--update {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: #f4f4f6;
+}
+
+.banner--update strong {
+  color: #fff;
+}
+
 .banner__actions {
   display: flex;
   gap: 8px;
