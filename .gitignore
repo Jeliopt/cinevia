@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+src-tauri/target/
+src-tauri/gen/schemas/
+npm-debug.log*
+
+# mpv.exe pesa 116 MB: pasa del límite de 100 MB por archivo de GitHub.
+# El instalador de la release ya lo lleva dentro; para compilar desde el código
+# hay que dejarlo en src-tauri/resources/mpv/ (ver el README de esa carpeta).
+src-tauri/resources/mpv/mpv.exe

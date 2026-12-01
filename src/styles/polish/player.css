@@ -1,0 +1,919 @@
+/* Cinevia — reproductor minimalista, referencia BitFlix.
+   El muelle vive DEBAJO del stage: la superficie nativa de mpv se dibuja sobre
+   el webview, así que ningún control puede quedar encima del vídeo. El panel de
+   opciones tampoco flota sobre la imagen: empuja el muelle y encoge el stage,
+   que el ResizeObserver recoloca en el siguiente frame. */
+
+.player.player--cinema {
+  background:
+    radial-gradient(120% 90% at 50% 100%, #121216 0%, #070709 52%, #000 100%);
+}
+
+/* --------------------------------------------------------------- muelle */
+
+.pl-deck {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 18px max(18px, env(safe-area-inset-bottom));
+}
+
+/* Luz ambiente: le da algo que difuminar al cristal del dock. */
+.pl-deck::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(80% 120% at 18% 100%, rgba(225, 29, 72, 0.14), transparent 68%),
+    radial-gradient(70% 110% at 82% 100%, rgba(99, 102, 241, 0.12), transparent 70%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ dock */
+
+.pl-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: rgba(20, 20, 22, 0.72);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* -------------------------------------------------------- título y volver */
+
+.pl-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pl-head__back {
+  flex: 0 0 auto;
+  margin-left: -8px;
+}
+
+.pl-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.pl-title__name {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pl-title__meta {
+  min-height: 14px;
+  margin-top: 1px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- progreso */
+
+.pl-progress {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 2px 0 4px;
+}
+
+/* Range nativo: el thumb sigue siendo nativo (teclado y lector incluidos),
+   solo se viste la pista. El alto es área táctil, no grosor de barra. */
+.pl-seek {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.pl-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #ff5c7a 0,
+    var(--accent) var(--pl-fill, 0%),
+    rgba(255, 255, 255, 0.32) var(--pl-fill, 0%),
+    rgba(255, 255, 255, 0.32) 100%
+  );
+}
+
+.pl-seek::-webkit-slider-thumb {
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.22);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.pl-seek::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.pl-seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff5c7a, var(--accent));
+}
+
+.pl-seek::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.22);
+}
+
+.pl-seek:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* --------------------------------------------------------------- controles */
+
+.pl-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pl-transport {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.pl-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.pl-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    transform 140ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.pl-icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.pl-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.pl-play {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #08080a;
+  cursor: pointer;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.pl-play .pl-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.pl-play:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.pl-play:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- volumen */
+
+.pl-volume {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.pl-vol {
+  width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    width 180ms var(--ease),
+    margin 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.pl-vol::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #fff 0,
+    #fff var(--pl-volume, 80%),
+    rgba(255, 255, 255, 0.32) var(--pl-volume, 80%),
+    rgba(255, 255, 255, 0.32) 100%
+  );
+}
+
+.pl-vol::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+  margin-top: -3.5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.pl-vol::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.pl-vol::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.pl-vol::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.pl-vol:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pl-vol:focus-visible {
+  width: 78px;
+  margin: 0 6px;
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ tiempo/estado */
+
+.pl-time {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  color: #e6e6ea;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.pl-time__sep {
+  color: rgba(255, 255, 255, 0.3);
+  font-weight: 500;
+}
+
+.pl-spacer {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+.pl-utils {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.pl-cc {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    transform 140ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.pl-cc.is-on {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: #ff6b74;
+}
+
+.pl-cc:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.pl-cc:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------- opciones */
+
+.pl-options-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2f2f4;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    transform 140ms var(--ease);
+}
+
+.pl-options-btn .pl-icon {
+  width: 18px;
+  height: 18px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.pl-options-btn[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pl-options-btn:active {
+  transform: scale(0.96);
+}
+
+/* --------------------------------------------------------------- estados */
+
+.pl-buffering {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding-right: 2px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pl-buffering__spinner {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  animation: pl-spin 800ms linear infinite;
+}
+
+.pl-notice {
+  margin: 0 2px 4px;
+  color: #ff9fb1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pl-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ------------------------------------------------------------ foco visible */
+
+.pl-icon-btn:focus-visible,
+.pl-play:focus-visible,
+.pl-options-btn:focus-visible,
+.pl-cc:focus-visible,
+.pl-seek:focus-visible,
+.pl-vol:focus-visible,
+.pl-panel__close:focus-visible,
+.pl-select__input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ----------------------------------------------------------- panel cristal */
+
+.pl-panel {
+  align-self: flex-end;
+  width: min(380px, 100%);
+  max-height: min(46vh, 340px);
+  padding: 14px 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  background: rgba(24, 24, 27, 0.82);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  backdrop-filter: blur(34px) saturate(180%);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.62),
+    0 2px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: pl-panel-in 220ms var(--ease) both;
+}
+
+.pl-panel:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline-offset: 4px;
+}
+
+.pl-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pl-panel__title {
+  color: #f7f7f9;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pl-panel__sub {
+  margin-top: 1px;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.pl-panel__close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin: -7px -7px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.pl-panel__close .pl-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pl-field {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pl-field:first-of-type {
+  margin-top: 8px;
+}
+
+.pl-panel__head + .pl-field {
+  margin-top: 12px;
+}
+
+.pl-field__label {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pl-select {
+  position: relative;
+  min-width: 0;
+}
+
+.pl-select__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 38px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  color-scheme: dark;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.pl-select__input option {
+  background: #17171a;
+  color: #f5f5f7;
+}
+
+.pl-select__input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pl-chevron {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* El error sigue siendo del stage: aquí solo se afina el botón para cumplir
+   el área táctil de 44 px. */
+.player--cinema .player__error {
+  background: radial-gradient(80% 70% at 50% 42%, rgba(20, 20, 22, 0.92), rgba(5, 5, 7, 0.98));
+}
+
+.player__error .player__btn {
+  min-width: 104px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease);
+}
+
+/* ------------------------------------------------------------------ hover */
+
+@media (hover: hover) and (pointer: fine) {
+  .pl-icon-btn:not(:disabled):hover,
+  .pl-cc:not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  .pl-cc.is-on:hover {
+    background: rgba(var(--accent-rgb), 0.2);
+    color: #ff8b92;
+  }
+
+  .pl-play:not(:disabled):hover {
+    transform: scale(1.035);
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .pl-options-btn:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.13);
+  }
+
+  .pl-panel__close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  .pl-select__input:not(:disabled):hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .pl-volume:hover .pl-vol {
+    width: 78px;
+    margin: 0 6px;
+    opacity: 1;
+  }
+
+  .player__error .player__btn:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* ------------------------------------------------------------- responsive */
+
+/* Tablet: sin carril de volumen (el botón sigue silenciando) y opciones a lo
+   ancho del muelle, en hoja. */
+@media (max-width: 900px) {
+  .pl-deck {
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .pl-dock {
+    padding: 8px 12px 10px;
+    border-radius: 20px;
+  }
+
+  .pl-vol {
+    display: none;
+  }
+
+  .pl-volume {
+    margin-left: 2px;
+  }
+
+  .pl-panel {
+    align-self: stretch;
+    width: 100%;
+    max-height: 42vh;
+    border-radius: 20px;
+  }
+}
+
+/* Móvil: transporte en su fila centrado y secundarios debajo. */
+@media (max-width: 680px) {
+  .pl-deck {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .pl-dock {
+    padding: 6px 8px 8px;
+    border-radius: 20px;
+  }
+
+  .pl-head {
+    gap: 6px;
+  }
+
+  .pl-head__back {
+    margin-left: -4px;
+  }
+
+  .pl-title__name {
+    font-size: 12.5px;
+  }
+
+  .pl-title__meta {
+    font-size: 10px;
+  }
+
+  .pl-progress {
+    padding: 0;
+  }
+
+  .pl-seek {
+    height: 40px;
+  }
+
+  .pl-controls {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+
+  .pl-transport {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+
+  .pl-volume {
+    order: 0;
+    margin-left: 0;
+  }
+
+  .pl-time {
+    order: 1;
+    margin-left: 4px;
+    font-size: 10.5px;
+  }
+
+  .pl-spacer {
+    display: none;
+  }
+
+  .pl-utils {
+    order: 2;
+    margin-left: auto;
+    gap: 0;
+  }
+
+  .pl-play {
+    width: 48px;
+    height: 48px;
+  }
+
+  .pl-panel {
+    max-height: 36vh;
+  }
+
+  .pl-buffering__text {
+    display: none;
+  }
+
+  .pl-field {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 430px) {
+  .pl-time {
+    font-size: 10px;
+  }
+
+  .pl-panel {
+    padding: 12px 12px 14px;
+  }
+
+  .pl-field {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .pl-options-btn {
+    width: 44px;
+    padding: 0;
+  }
+
+  .pl-options-btn__text {
+    display: none;
+  }
+}
+
+/* Punteros gruesos: 44 px de área táctil en los dos carriles. */
+@media (pointer: coarse) {
+  .pl-seek {
+    height: 44px;
+  }
+}
+
+@media (hover: none) {
+  .pl-vol {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .pl-panel {
+    max-height: 32vh;
+  }
+}
+
+/* --------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-panel {
+    animation: none;
+  }
+
+  .pl-buffering__spinner {
+    animation: none;
+  }
+
+  .pl-icon-btn,
+  .pl-play,
+  .pl-options-btn,
+  .pl-cc,
+  .pl-panel__close,
+  .pl-select__input,
+  .pl-vol,
+  .player__error .player__btn {
+    transition: none;
+  }
+}
+
+/* Sin backdrop-filter (WebKit antiguo) el cristal se vuelve opaco pero legible. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pl-dock {
+    background: rgba(20, 20, 22, 0.95);
+  }
+
+  .pl-panel {
+    background: rgba(24, 24, 27, 0.97);
+  }
+}

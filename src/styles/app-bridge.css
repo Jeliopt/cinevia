@@ -1,0 +1,545 @@
+/* app-bridge.css — une el DOM de Cinevia con la hoja BitFlix.
+   Carga después de bitflix-ui.css y antes de las capas de páginas. */
+
+#root {
+  height: 100%;
+}
+
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ------------------------------------------------------------- topbar */
+
+.topbar__back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(8, 8, 11, 0.5);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.topbar__back:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateX(-2px);
+}
+
+.topbar__back svg {
+  width: 17px;
+  height: 17px;
+}
+
+.search-pill {
+  justify-self: center;
+  width: min(380px, 100%);
+  cursor: text;
+}
+
+.search-pill__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.search-pill__input::placeholder {
+  color: #b9b9c2;
+}
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.search-clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.bell-wrap {
+  position: relative;
+}
+
+.dot-badge {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 2px rgba(8, 8, 11, 0.9);
+}
+
+.notif-panel {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  z-index: 60;
+  width: 292px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(16, 16, 20, 0.97);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(22px);
+}
+
+.notif-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.notif-panel__head strong {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.notif-panel p {
+  margin: 0;
+  color: #9a9aa3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notif-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+}
+
+.notif-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.profile__chev {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  opacity: 0.6;
+}
+
+.profile__chev svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero__bg,
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero__bg {
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.hero__scrim {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(5, 5, 8, 0.9) 0%, rgba(5, 5, 8, 0.55) 38%, transparent 70%),
+    linear-gradient(180deg, rgba(5, 5, 8, 0.3) 0%, rgba(5, 5, 8, 0) 30%, rgba(8, 8, 11, 0.8) 88%, var(--bg) 100%);
+  pointer-events: none;
+}
+
+.hero__logo {
+  align-self: flex-start;
+  max-width: min(520px, 80%);
+  max-height: 124px;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 44px rgba(0, 0, 0, 0.55));
+}
+
+.hero__content {
+  z-index: 2;
+}
+
+.hero__notice {
+  margin: 0;
+  color: #ff9b9b;
+  font-size: 12px;
+}
+
+.hero__meta > span + span::before {
+  content: "·";
+  margin-right: 10px;
+  color: #8e8e98;
+}
+
+.hero__meta .rating {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.hero__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+.card__art {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(130% 100% at 18% 0%, rgba(229, 9, 20, 0.3), transparent 60%),
+    radial-gradient(100% 100% at 88% 10%, rgba(90, 60, 160, 0.28), transparent 62%),
+    linear-gradient(160deg, #15121a 0%, #07070a 92%);
+}
+
+.card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1);
+  transition: transform 480ms var(--ease);
+  will-change: auto;
+}
+
+/* Zoom suave de la imagen al pasar el ratón: la tarjeta no cambia de tamaño. */
+.card:hover .card__img,
+.card:focus-within .card__img {
+  transform: scale(1.075);
+}
+
+.card__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.06) 18%, rgba(0, 0, 0, 0.72) 100%),
+    radial-gradient(90% 80% at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.42));
+}
+
+.card__logo {
+  z-index: 3;
+}
+
+.card__badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: auto;
+  width: auto;
+  z-index: 4;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: rgba(8, 8, 11, 0.72);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+}
+
+.card__body {
+  z-index: 3;
+}
+
+.card__hover {
+  z-index: 4;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.34) 42%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card:hover .card__hover,
+.card:focus-within .card__hover {
+  opacity: 1;
+}
+
+/* El arte entero abre la ficha; las acciones viven por encima. */
+.card__open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.card__open:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.9);
+  outline-offset: -2px;
+}
+
+.card__body,
+.card__logo,
+.card__badge,
+.card__progress,
+.card__shade {
+  pointer-events: none;
+}
+
+.card__hover .card__actions {
+  pointer-events: none;
+}
+
+.card:hover .card__hover .mini,
+.card:focus-within .card__hover .mini {
+  pointer-events: auto;
+}
+
+.card .mini {
+  font: inherit;
+  line-height: 1;
+}
+
+.card .mini:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+
+.card__remove {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(8, 12, 10, 0.82);
+  color: #46d369;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(70, 211, 105, 0.4), 0 6px 14px rgba(0, 0, 0, 0.5);
+  transition: transform 160ms var(--ease), background 160ms var(--ease);
+}
+
+.card__remove:hover {
+  color: #fff;
+  background: rgba(var(--accent-rgb), 0.92);
+  transform: scale(1.08);
+}
+
+.card__remove:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.card__progress {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 0;
+  z-index: 5;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.card__progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.poster-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 100% at 18% 0%, var(--card-a, #e50914), transparent 58%),
+    linear-gradient(160deg, var(--card-b, #3d0710), #08080a 88%);
+  color: rgba(255, 255, 255, 0.2);
+  font-family: var(--display);
+  font-size: clamp(58px, 6vw, 92px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.card__img {
+  z-index: 1;
+}
+
+/* --------------------------------------------------------- listas y grids */
+
+.page .media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 22px 12px;
+  padding: 12px var(--pad) 52px;
+}
+
+.page .media-grid > .card {
+  width: 100%;
+}
+
+.page .media-grid .card__art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.page--watchlist .list-item .card__body {
+  display: none;
+}
+
+.page--watchlist .list-item .card__art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+/* --------------------------------------------------------------- estados */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 96px var(--pad);
+  color: #c9c9d1;
+  text-align: center;
+}
+
+.state__title {
+  color: #f4f4f6;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.state__text {
+  max-width: 480px;
+  color: #9a9aa3;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #0e0e11 25%, #232327 37%, #0e0e11 63%);
+  background-size: 400% 100%;
+  border-radius: 6px;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.skeleton--card {
+  flex: 0 0 auto;
+  width: clamp(168px, 12.9vw, 222px);
+  aspect-ratio: 16 / 9;
+}
+
+.skeleton--row {
+  height: 200px;
+  margin: 0 var(--pad) 30px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+/* --------------------------------------------------------------- player */
+
+.player.player--cinema {
+  display: flex;
+  flex-direction: column;
+  background: #050507;
+}
+
+.player.player--cinema .player__stage {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  z-index: 0;
+}
+
+.player.player--cinema .pl-deck {
+  flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 700px) {
+  .page .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .topbar__back {
+    width: 32px;
+    height: 32px;
+  }
+
+  .search-pill {
+    width: min(240px, 100%);
+  }
+}

@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Pulido de Mi lista — `.list-grid` / `.list-item` del HTML de BitFlix.
+   Sobre el layout compartido de browse.css: tarjeta 16:9, título y año
+   debajo, check verde en la esquina de la miniatura y acción de actualizar
+   en la cabecera. Selectores siempre bajo `.page--watchlist` o `.page`.
+   ========================================================================== */
+
+/* --------------------------------------------------------- cabecera */
+
+.page .refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfcfd6;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.page .refresh:disabled {
+  color: var(--text-4);
+  cursor: progress;
+}
+
+.page .refresh__glyph {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Ancho reservado: el botón no cambia de tamaño al actualizar. */
+.page .refresh__label {
+  min-width: 6.2em;
+  text-align: left;
+}
+
+.page .refresh.is-busy .refresh__glyph {
+  animation: refresh-spin 900ms linear infinite;
+}
+
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------- confirmación */
+
+/* Altura reservada: el aviso no empuja la grilla al aparecer. */
+.page .page-flash {
+  min-height: 20px;
+  margin: 0;
+  padding: 0 var(--pad);
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- grilla + ítem */
+
+.page .list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-items: start;
+  gap: 20px 12px;
+  padding: 10px var(--pad) 0;
+}
+
+.page .list-item {
+  min-width: 0;
+  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+
+/* Salida suave al quitar: la tarjeta se apaga antes de que la grilla reflote. */
+.page .list-item.is-leaving {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  pointer-events: none;
+}
+
+.page .list-item__media {
+  position: relative;
+}
+
+/* El título y el año viven en la leyenda, como en el HTML: la tarjeta queda
+   solo con el arte, el hover y el check. */
+.page--watchlist .list-item .card__meta {
+  display: none;
+}
+
+.page .list-item__caption {
+  padding: 9px 2px 0;
+}
+
+.page .list-item__caption b {
+  display: block;
+  overflow: hidden;
+  color: #e7e7ec;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page .list-item__caption span {
+  color: var(--text-3);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+/* La leyenda del esqueleto reserva el alto real: sin salto al cargar. */
+.page .list-grid .skeleton--line {
+  display: block;
+  width: 68%;
+  height: 11px;
+  margin: 2px 0 6px;
+  border-radius: 3px;
+}
+
+.page .list-grid .skeleton--line-sm {
+  width: 38%;
+  height: 8px;
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------ check de quitar */
+
+/* Como `.list-check` del HTML: verde, visible en reposo. */
+.page--watchlist .list-item .card__remove {
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.page--watchlist .list-item .card__remove:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.page--watchlist .list-item .card__remove:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page .refresh:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+}
+
+/* ------------------------------------------------------------- pantallas */
+
+@media (max-width: 700px) {
+  .page .list-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px 10px;
+  }
+
+  .page .refresh {
+    height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page .refresh,
+  .page .refresh__glyph,
+  .page .list-item,
+  .page--watchlist .list-item .card__remove {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .page .refresh.is-busy .refresh__glyph {
+    opacity: 0.6;
+  }
+}

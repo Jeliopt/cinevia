@@ -1,0 +1,374 @@
+/* Cinevia — reproductor (superficie mpv) y descargas */
+
+/* ============ REPRODUCTOR ============ */
+
+.player {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: #07070f;
+}
+
+/* El rectángulo que se manda a mpv por IPC. Nunca lleva controles encima:
+   la superficie nativa se dibuja sobre el webview y los taparía. */
+.player__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.player__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: .32;
+  filter: blur(3px) saturate(1.1);
+}
+
+.player__stage-info {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .28), rgba(0, 0, 0, .82));
+  text-align: center;
+}
+
+.player__stage-logo {
+  max-height: 120px;
+  max-width: 62%;
+  object-fit: contain;
+}
+
+.player__stage-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+
+.player__stage-status {
+  max-width: 520px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.player__error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  background: rgba(7, 7, 15, .94);
+  text-align: center;
+}
+
+.player__error-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.player__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 88px;
+  height: 88px;
+  padding: 0 20px;
+  background: #0d0d1c;
+  border-top: 1px solid rgba(139, 145, 255, .14);
+}
+
+.player__btn {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  background: rgba(var(--white-rgb), .07);
+  border: 1px solid rgba(var(--white-rgb), .12);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease);
+}
+
+.player__btn:hover:not(:disabled) {
+  background: rgba(var(--white-rgb), .16);
+  border-color: rgba(var(--white-rgb), .22);
+}
+
+.player__btn:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.player__time {
+  min-width: 44px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.player__seek {
+  flex: 1 1 0;
+  min-width: 90px;
+  height: 4px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(var(--white-rgb), .16);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.player__seek::-webkit-slider-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.player__seek::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.player__seek:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.player__select {
+  max-width: 190px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid rgba(var(--white-rgb), .12);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  cursor: pointer;
+}
+
+.player__select:focus {
+  border-color: var(--accent);
+}
+
+.player__select:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.player__quality {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player__quality-label {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.player__track {
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.player__notice {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--warn-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aire entre el bloque de progreso y los controles de la derecha. */
+.player__spacer {
+  flex: 0 1 24px;
+  min-width: 0;
+}
+
+/* ============ DESCARGAS ============ */
+
+.dl-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 0 14px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.dl-summary .btn {
+  margin-left: auto;
+}
+
+.dl-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dl-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dl-item__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dl-item__title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-item__tag {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dl-item__meta {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.dl-item__state--error {
+  color: #ff8a8a;
+}
+
+.dl-item__path {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============ PROGRESO ============ */
+
+/* Barra fina: bajo el póster de la ficha y bajo el nombre del episodio. */
+.watch-progress {
+  width: 100%;
+  max-width: 240px;
+  height: 4px;
+  background: rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.watch-progress > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 300ms var(--ease);
+}
+
+.episode__progress {
+  width: 100%;
+  max-width: 320px;
+  height: 3px;
+  margin-top: 2px;
+  background: rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.episode__progress > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 300ms var(--ease);
+}
+
+/* ============ RESPONSIVE ============ */
+
+/* Barra en dos filas: mandos arriba, barra de progreso a lo ancho debajo.
+   La superficie de mpv se recoloca sola: el ResizeObserver del stage la sigue. */
+@media (max-width: 680px) {
+  .player__bar {
+    flex: 0 0 auto;
+    height: auto;
+    padding: 10px 14px;
+    gap: 8px 10px;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  .player__seek {
+    order: 10;
+    flex: 1 1 100%;
+  }
+
+  .player__quality-label,
+  .player__track,
+  .player__spacer,
+  .player__notice {
+    display: none;
+  }
+
+  .player__time {
+    min-width: 40px;
+    font-size: 12px;
+  }
+
+  .player__select {
+    max-width: 132px;
+  }
+
+  .dl-item {
+    grid-template-columns: 1fr;
+  }
+}

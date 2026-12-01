@@ -1,0 +1,898 @@
+/* ==========================================================================
+   Cinevia — pulido del armazón
+   NO IMPORTADO: main.tsx no carga esta hoja. El armazón vivo está en
+   bitflix-ui.css (app, main, topbar) y bottom-nav.css (dock).
+   Sidebar, topbar, buscador, campana, avatar y perfil.
+   Lo importa Shell.tsx; al entrar antes que bitflix.css, todo va bajo `.app`
+   para que la especificidad no dependa del orden de carga.
+   ========================================================================== */
+
+.app {
+  --shell-line: rgba(255, 255, 255, 0.07);
+  --shell-line-2: rgba(255, 255, 255, 0.13);
+  --shell-rail: 76px;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+.app .sidebar {
+  position: relative;
+  gap: 14px;
+  padding: 16px 12px 12px;
+  background:
+    radial-gradient(120% 52% at 0% 0%, rgba(var(--accent-rgb), 0.08), transparent 64%),
+    linear-gradient(180deg, #0d0d11 0%, #08080a 58%, #060608 100%);
+  border-right: 1px solid var(--shell-line);
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.app .sidebar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Marca ---------------------------------------------------------------- */
+
+.app .brand {
+  position: relative;
+  gap: 11px;
+  padding: 6px 8px 15px;
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.app .brand::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.11),
+    rgba(255, 255, 255, 0.03) 72%,
+    transparent
+  );
+}
+
+.app .brand__mark {
+  width: 36px;
+  height: 36px;
+  padding-top: 4px;
+  border-radius: 10px;
+  background: linear-gradient(158deg, #ff4650 0%, #e50914 48%, #9e060f 100%);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 10px 24px -6px rgba(var(--accent-rgb), 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transition:
+    transform var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+.app .brand__text {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+/* Navegación ----------------------------------------------------------- */
+
+.app .sidebar__nav {
+  gap: 3px;
+}
+
+.app .nav-item {
+  position: relative;
+  gap: 13px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: #b9b9c4;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  transition:
+    color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.app .nav-item__icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.86;
+  transition:
+    opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.app .nav-item__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.app .nav-item__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app .nav-item--active {
+  color: #fff;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.26) 0%,
+    rgba(var(--accent-rgb), 0.09) 52%,
+    rgba(var(--accent-rgb), 0.02) 100%
+  );
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.14);
+}
+
+.app .nav-item--active .nav-item__icon {
+  opacity: 1;
+}
+
+.app .nav-item--active::before {
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  height: auto;
+  transform: none;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.85);
+}
+
+/* Pie y perfil --------------------------------------------------------- */
+
+.app .sidebar__foot {
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-line);
+}
+
+.app .profile {
+  position: relative;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    transform var(--t) var(--ease);
+}
+
+.app .profile .avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(150deg, #ff4b57 0%, #d40a15 55%, #8e050d 100%);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 14px -8px rgba(var(--accent-rgb), 0.8);
+}
+
+.app .profile__meta {
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.app .profile__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.app .profile__role {
+  color: var(--text-3);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app .profile__chev {
+  width: 13px;
+  height: 13px;
+  opacity: 0.55;
+  transition:
+    opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+/* ----------------------------------------------------------------- topbar */
+
+.app .topbar {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 var(--pad);
+  background: linear-gradient(
+    180deg,
+    rgba(6, 6, 9, 0.92) 0%,
+    rgba(6, 6, 9, 0.58) 58%,
+    rgba(6, 6, 9, 0) 100%
+  );
+  border-bottom: 1px solid transparent;
+  transition:
+    background var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease),
+    backdrop-filter var(--t) var(--ease);
+}
+
+.app .topbar--scrolled {
+  background: linear-gradient(180deg, rgba(10, 10, 13, 0.92), rgba(9, 9, 12, 0.78));
+  border-bottom-color: var(--shell-line);
+  box-shadow: 0 22px 44px -34px rgba(0, 0, 0, 0.95);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
+.app .topbar__left {
+  gap: 12px;
+}
+
+/* Volver: solo aparece en la ficha. */
+.app .topbar__back {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--shell-line-2);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 0;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.app .topbar__back svg {
+  width: 17px;
+  height: 17px;
+}
+
+.app .topbar__crumb {
+  color: #ededf1;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Buscador -------------------------------------------------------------- */
+
+.app .topbar__search {
+  max-width: 420px;
+}
+
+.app .topbar__search > svg {
+  left: 15px;
+  width: 15px;
+  height: 15px;
+  color: #96969f;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.app .topbar__search:focus-within > svg {
+  color: var(--accent-hover);
+}
+
+.app .search-input {
+  height: 40px;
+  padding: 0 62px 0 40px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text);
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.app .search-input::-webkit-search-cancel-button,
+.app .search-input::-webkit-search-decoration {
+  display: none;
+}
+
+.app .search-input::placeholder {
+  color: #8b8b95;
+}
+
+.app .search-input:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.app .search-input:focus,
+.app .search-input:focus-visible {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(11, 11, 14, 0.88);
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), 0.16),
+    0 14px 30px -22px rgba(0, 0, 0, 0.95);
+}
+
+.app .search-kbd {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #8f8f99;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition:
+    opacity var(--t-fast) var(--ease),
+    visibility var(--t-fast) var(--ease);
+}
+
+.app .topbar__search:focus-within .search-kbd {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.app .search-clear {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c3c3cb;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.app .search-clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Acciones -------------------------------------------------------------- */
+
+.app .topbar__right {
+  gap: 7px;
+}
+
+.app .icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #ececf1;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.app .icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.app .icon-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.app .bell-wrap {
+  display: flex;
+}
+
+.app .bell-dot {
+  top: 8px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  box-shadow:
+    0 0 0 2px #08080b,
+    0 0 10px rgba(var(--accent-rgb), 0.9);
+}
+
+.app .avatar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #ff4b57 0%, #d40a15 56%, #8e050d 100%);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 8px 20px -10px rgba(var(--accent-rgb), 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition:
+    transform var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+/* Panel de notificaciones ----------------------------------------------- */
+
+.app .notif-panel {
+  top: calc(100% + 11px);
+  right: -6px;
+  width: 304px;
+  padding: 14px 14px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 20, 24, 0.98), rgba(12, 12, 15, 0.98));
+  box-shadow:
+    0 30px 64px -22px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  transform-origin: top right;
+  animation: shell-pop var(--t) var(--ease) both;
+}
+
+.app .notif-panel::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 22px;
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 24, 0.98);
+  transform: rotate(45deg);
+}
+
+.app .notif-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.app .notif-panel strong {
+  margin: 0;
+  color: #f3f3f6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app .notif-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #b9b9c3;
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.app .notif-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app .notif-panel p {
+  padding-right: 4px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.app .bell-dot {
+  animation: shell-bell 3.6s var(--ease) infinite;
+}
+
+@keyframes shell-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shell-bell {
+  0%,
+  88%,
+  100% {
+    transform: scale(1);
+  }
+  92% {
+    transform: scale(1.28);
+  }
+  96% {
+    transform: scale(1);
+  }
+}
+
+/* ------------------------------------------------------------- interacción */
+
+@media (hover: hover) and (pointer: fine) {
+  .app .brand:hover .brand__mark {
+    transform: translateY(-1px);
+    box-shadow:
+      0 14px 30px -6px rgba(var(--accent-rgb), 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .app .nav-item:not(.nav-item--active):hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.055);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  }
+
+  .app .nav-item:hover .nav-item__icon {
+    opacity: 1;
+    transform: translateX(1px);
+  }
+
+  .app .nav-item--active:hover {
+    background: linear-gradient(
+      90deg,
+      rgba(var(--accent-rgb), 0.34) 0%,
+      rgba(var(--accent-rgb), 0.12) 52%,
+      rgba(var(--accent-rgb), 0.03) 100%
+    );
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.2);
+  }
+
+  .app .profile:hover {
+    border-color: rgba(255, 255, 255, 0.13);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    transform: translateY(-1px);
+  }
+
+  .app .profile:hover .profile__chev {
+    opacity: 0.9;
+    transform: translateX(2px);
+  }
+
+  .app .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  }
+
+  .app .topbar__back:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.12);
+    transform: translateX(-2px);
+  }
+
+  .app .avatar-btn:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 12px 26px -10px rgba(var(--accent-rgb), 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  .app .search-clear:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  .app .notif-close:hover {
+    background: rgba(255, 255, 255, 0.13);
+    color: #fff;
+  }
+}
+
+.app .nav-item:active,
+.app .icon-btn:active,
+.app .avatar-btn:active,
+.app .topbar__back:active {
+  transform: scale(0.96);
+}
+
+/* Foco visible: dentro del riel y del panel, sin recortes ni saltos. */
+.app .brand:focus-visible,
+.app .nav-item:focus-visible,
+.app .profile:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+.app .icon-btn:focus-visible,
+.app .avatar-btn:focus-visible,
+.app .topbar__back:focus-visible,
+.app .notif-close:focus-visible,
+.app .search-clear:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+.app .icon-btn:focus-visible,
+.app .notif-close:focus-visible,
+.app .search-clear:focus-visible {
+  border-radius: var(--radius-pill);
+}
+
+.app .avatar-btn:focus-visible {
+  border-radius: 10px;
+}
+
+/* ------------------------------------------------------------ riel 1180px */
+
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: var(--shell-rail) minmax(0, 1fr);
+  }
+
+  /* Los tooltips salen del riel: el aside no puede recortar y necesita
+     contexto propio para pintarse por encima del contenido. */
+  .app .sidebar {
+    z-index: 40;
+    overflow: visible;
+    gap: 10px;
+    padding: 14px 10px 12px;
+  }
+
+  .app .brand {
+    justify-content: center;
+    width: 100%;
+    padding: 4px 0 14px;
+  }
+
+  .app .brand::after {
+    right: 12px;
+    left: 12px;
+  }
+
+  .app .brand__text,
+  .app .nav-item__text,
+  .app .profile__meta,
+  .app .profile__chev {
+    display: none;
+  }
+
+  .app .sidebar__nav,
+  .app .sidebar__foot {
+    width: 100%;
+  }
+
+  .app .nav-item {
+    justify-content: center;
+    padding: 11px 0;
+  }
+
+  .app .nav-item__icon,
+  .app .nav-item__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .app .nav-item--active::before {
+    top: 9px;
+    bottom: 9px;
+  }
+
+  .app .profile {
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .app .profile .avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Etiqueta del riel: sale de aria-label, solo con puntero fino. */
+  .app .brand::before,
+  .app .nav-item::after,
+  .app .profile::after {
+    content: attr(aria-label);
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 14px);
+    z-index: 80;
+    padding: 6px 10px;
+    border: 1px solid var(--shell-line-2);
+    border-radius: 8px;
+    background: rgba(18, 18, 22, 0.98);
+    color: #f2f2f5;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.95);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-4px, -50%);
+    transition:
+      opacity var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease);
+  }
+
+  .app .brand::before {
+    top: calc(50% - 6px);
+    left: calc(100% + 8px);
+  }
+
+  .app .brand:hover::before,
+  .app .nav-item:hover::after,
+  .app .profile:hover::after,
+  .app .brand:focus-visible::before,
+  .app .nav-item:focus-visible::after,
+  .app .profile:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  .app .brand:focus-visible::before {
+    transform: translate(0, calc(-50% - 6px));
+  }
+}
+
+@media (max-width: 1180px) and (max-height: 660px) {
+  .app .sidebar {
+    overflow-y: auto;
+  }
+
+  .app .brand::before,
+  .app .nav-item::after,
+  .app .profile::after {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ responsive */
+
+@media (max-width: 1180px) and (min-width: 901px) {
+  .app .topbar {
+    gap: 14px;
+  }
+
+  .app .topbar__search {
+    max-width: 380px;
+  }
+}
+
+@media (max-width: 900px) {
+  .app .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .app .topbar__search {
+    width: min(300px, 100%);
+    max-width: none;
+  }
+
+  .app .search-input {
+    padding-right: 38px;
+  }
+
+  .app .search-kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  /* Se mantienen tres columnas: la izquierda se queda en 0 si no hay "volver"
+     y así el buscador y las acciones no caen en una segunda fila. */
+  .app .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 0 14px;
+  }
+
+  .app .topbar__search {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .app .topbar__right .icon-btn {
+    display: grid;
+  }
+
+  .app .topbar__right {
+    gap: 4px;
+  }
+
+  .app .search-input {
+    height: 38px;
+    padding-right: 38px;
+    font-size: 12px;
+  }
+
+  .app .notif-panel {
+    right: -4px;
+    width: min(300px, calc(100vw - 92px));
+  }
+}
+
+/* --------------------------------------------------------------- movimiento */
+
+@media (prefers-reduced-motion: reduce) {
+  .app .brand__mark,
+  .app .nav-item,
+  .app .nav-item__icon,
+  .app .profile,
+  .app .profile__chev,
+  .app .icon-btn,
+  .app .avatar-btn,
+  .app .topbar__back,
+  .app .search-input,
+  .app .search-kbd,
+  .app .topbar {
+    transition: none;
+  }
+
+  .app .brand__mark,
+  .app .nav-item__icon,
+  .app .profile,
+  .app .profile__chev,
+  .app .icon-btn,
+  .app .avatar-btn,
+  .app .topbar__back {
+    transform: none;
+  }
+
+  .app .bell-dot {
+    animation: none;
+  }
+
+  .app .notif-panel {
+    animation: none;
+  }
+}

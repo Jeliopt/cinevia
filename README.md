@@ -1,0 +1,187 @@
+# Cinevia
+
+App de escritorio para ver películas y series. Interfaz tipo Netflix, motor de
+torrents propio en Rust, reproductor mpv embebido, descargas para ver sin
+conexión.
+
+---
+
+## Instalar
+
+Instalador: `src-tauri/target/release/bundle/nsis/Cinevia_0.1.0_x64-setup.exe`
+
+Desarrollo:
+
+```powershell
+cd cinevia
+npm install
+npm run tauri dev
+```
+
+Requisitos: Rust 1.77+, Node 20+, Visual Studio Build Tools 2022 con C++.
+
+---
+
+## Qué hace
+
+**Abre y ya hay películas.** En el primer arranque la app instala sola sus
+fuentes: Cinemeta para catálogos y fichas, Torrentio para torrents y **Anime
+Kitsu** para el catálogo de anime. Sin cuenta, sin claves, sin configuración. Si
+el primer día no había red, se reintenta en el siguiente arranque. Añadir tu
+AIOStreams es opcional y solo sirve para tener más fuentes o metadatos en
+español.
+
+**Secciones que no se mezclan.** Cada una usa su propio tipo de contenido y solo
+ese: Películas lee catálogos `movie`, Series lee `series` y Anime lee `anime`.
+El anime entra por Kitsu, que es anime por origen, no por "género animación":
+un dibujo occidental se queda en Películas o Series y nunca aparece en Anime.
+
+**Un detalle del motor.** Torrentio no resuelve episodios con identificadores de
+Kitsu — devuelve cero resultados si se le pide temporada y episodio. Para anime
+se pide el título completo, que llega como pack, y el episodio se elige dentro
+del torrent por nombre de archivo (`S01E01`, `- 01 [1080p]`, `[01]`).
+
+**Bibliotecas.** Home con hero que rota, filas por catálogo, secciones de
+Películas, Series y Anime, búsqueda y ficha con reparto y episodios. Todo sale
+de addons de Stremio: cualquiera que hables el protocolo sirve, incluido
+AIOStreams, Torrentio o Cinemeta.
+
+**Un solo botón.** `Reproducir` resuelve todas las fuentes, las puntúa y abre la
+mejor. La lista completa no se enseña; el selector de calidad agrupa por
+resolución y **cambia de torrent sin perder el punto** de reproducción.
+
+Puntuación: idioma configurado (4.0), resolución objetivo (3.0), salud del
+enjambre (2.0), calidad del release (1.5), cacheado (1.0). Se descartan CAM, TS
+y SCR.
+
+**Motor propio.** librqbit embebido, sin cliente externo y sin Node en runtime.
+DHT, PEX, LSD, uTP + TCP, 18 trackers inyectados en cada magnet y descarga
+limitada al archivo que se va a ver, no al pack entero.
+
+**Reproductor.** mpv 0.42 embebido en una superficie nativa dentro de la
+ventana. MKV, HEVC, AV1, HDR, DTS, subtítulos ASS con estilos. `gpu-next` sobre
+D3D11 con flip model, decodificación por hardware, buffer de 512 MB y 60 s de
+lectura adelantada.
+
+El torrent se sirve por `http://127.0.0.1:<puerto>` con soporte de rangos: mpv
+pide trozos en paralelo y el seek es instantáneo, no una re-descarga.
+
+**Descargas.** Película, episodio suelto o **temporada completa**. Si los
+episodios caen en el mismo pack, se abre una vez y los N trabajos comparten la
+descarga. Dos en paralelo, el resto en cola, con reintento y verificación de
+tamaño.
+
+**Sin conexión.** Cuando no hay red la app abre Descargas en vez de Home y solo
+muestra lo descargado. La vigilancia de conectividad sondea por TCP sin gastar
+datos de aplicación.
+
+**Continuidad.** La posición se guarda sola cada 10 s y al salir del
+reproductor, en Rust, no en la pantalla. Al volver, la ficha ofrece
+`▶ Continuar desde 12:34`, marca el episodio por el que ibas y pinta la barra
+de progreso bajo el póster. Home abre con **Continuar viendo** y **Mi lista**
+antes que los catálogos. Lo terminado (más del 93 %) no se ofrece.
+
+**Mi lista.** Botón en cada ficha, guardado en SQLite, sección propia en
+`#/watchlist`.
+
+**Pistas en caliente.** El reproductor lista las pistas de audio y subtítulos
+reales del contenedor y las cambia sin reiniciar el torrent.
+
+**Idioma.** Tres ajustes separados: interfaz, audio y subtítulos. Con español
+puesto, el ranking sube releases con audio Latino/Español y mpv abre esa pista
+de audio sola.
+
+---
+
+## Catálogo remoto de fuentes
+
+La app trae tres fuentes de fábrica y, además, puede leer un catálogo propio que
+se actualiza sin publicar una versión nueva. Se configura en el ajuste
+`sources_url` (solo `https://`) y se fusiona en cada arranque: si una fuente
+muere, se corrige editando ese archivo.
+
+Formato:
+
+```json
+{
+  "schemaVersion": 1,
+  "addons": [
+    { "url": "https://torrentio.strem.fun/manifest.json", "enabled": true },
+    { "url": "https://mi-fuente.example/manifest.json", "minAppVersion": "0.1.0" }
+  ]
+}
+```
+
+Reglas que aplica la app: solo `https`, `schemaVersion` mayor que 1 se ignora,
+`minAppVersion` superior a la versión de la app se ignora, y las fuentes de
+fábrica nunca se eliminan. Está inspirado en el catálogo de Synthetiq-Modules,
+pero **sin módulos binarios**: aquí las fuentes son addons HTTP, no código que
+se descarga y se ejecuta.
+
+---
+
+## Verificación
+
+Prueba de la cadena completa sin interfaz:
+
+```powershell
+cd src-tauri
+cargo run --example probe
+```
+
+Descarga un torrent real, comprueba `200` y `206 Partial Content` con
+`Content-Range` correcto, y deja que mpv decodifique desde esa URL.
+
+Biblioteca local (progreso, Continuar viendo, Mi lista):
+
+```powershell
+cd src-tauri
+cargo run --example library
+```
+
+---
+
+## Estructura
+
+```
+src/                    interfaz React + TypeScript
+  lib/                  contrato con Rust, router, formato
+  components/           Shell, Hero, Row, Card, estados
+  features/             Home, Browse, Title, Player, Downloads, Settings
+  styles/               tokens.css, app.css, player.css
+src-tauri/              núcleo Rust
+  src/commands.rs       21 comandos que expone a la interfaz
+  src/addons.rs         protocolo de addons Stremio
+  src/ranking.rs        puntuación de fuentes y elección de archivo
+  src/torrent.rs        sesión librqbit, magnets, archivos
+  src/streamer.rs       servidor local con rangos
+  src/player/           reproductor: mod.rs + mpv_windows.rs + unsupported.rs
+  src/download.rs       cola de descargas
+  src/store.rs          SQLite en WAL, caché, ajustes, progreso, mi lista
+  src/net.rs            vigilancia de conectividad
+  resources/mpv/        binario de mpv que viaja en el instalador
+  examples/probe.rs     prueba torrent → rangos → mpv
+  examples/library.rs   prueba progreso, continuar y mi lista
+  examples/seed.rs      addon de pruebas para desarrollo
+```
+
+---
+
+## Notas de operación
+
+- **Firewall.** El puerto de escucha va apagado por defecto para no pedir
+  permisos en el primer arranque. En Ajustes → Datos → "Abrir puerto para
+  recibir peers" lo activas: más velocidad con pocos seeds, y Windows pedirá
+  permiso una vez. Requiere reiniciar.
+- **P2P.** Sin debrid, el tráfico va directo entre pares y tu IP es visible en
+  el enjambre. Es tu decisión y la app no la toma por ti.
+- **Fuentes.** La app trae Cinemeta, Torrentio y Anime Kitsu instalados. Si el
+  botón Reproducir dice que la fuente no devolvió torrents, casi siempre es que
+  Torrentio está bloqueado por el DNS de tu proveedor: cambia el DNS a
+  1.1.1.1 o añade tu AIOStreams en Ajustes → Fuentes.
+- **Android.** El entorno está preparado: `rustup` ya tiene los tres targets y
+  el NDK 27 está instalado. El script `scripts\android-check.ps1` configura el
+  compilador del NDK y compila el núcleo para el teléfono.
+- **Android.** La interfaz y el núcleo están separados a propósito, pero la capa
+  de reproductor (`player.rs`) es específica de Windows y el port necesita el
+  NDK y un dispositivo real para probarse.

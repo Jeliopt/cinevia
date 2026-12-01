@@ -1,0 +1,131 @@
+/* polish/base.css — acabado global: foco, hover, scroll, movimiento.
+   NO IMPORTADO: main.tsx no carga esta hoja. El foco global vive en tokens.css.
+   Se carga después de bitflix.css y antes de las capas por sección. */
+
+:root {
+  --hairline: rgba(255, 255, 255, 0.09);
+  --hairline-strong: rgba(255, 255, 255, 0.18);
+  --glass: rgba(18, 18, 22, 0.72);
+  --glass-strong: rgba(12, 12, 15, 0.9);
+  --card-radius: 9px;
+  --dock-radius: 22px;
+  --shadow-hover: 0 22px 58px rgba(0, 0, 0, 0.62);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+/* El buscador tiene su propia X de cerrar; la nativa duplicaría el control. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+a {
+  transition: color 160ms var(--ease-out);
+}
+
+/* Un solo anillo de foco, visible con teclado y silencioso con ratón. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgba(var(--accent-rgb), 0.42);
+  color: #fff;
+}
+
+/* Scrollbars finas y discretas en toda la app. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+  background-clip: content-box;
+}
+
+/* El hover fino no dispara transformaciones en táctiles. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    will-change: transform;
+  }
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+/* Los elementos interactivos no deben heredar selección accidental. */
+.card,
+.row__nav,
+.icon-btn,
+.avatar-btn,
+.nav-item {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

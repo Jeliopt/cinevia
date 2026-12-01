@@ -1,0 +1,187 @@
+/* Sistema visual de Cinevia.
+   Base oscura de cine, un solo acento rojo y una capa de cristal con nombre
+   propio. Los valores de aquí son los que usan todas las hojas: si un color o
+   una sombra aparece repetida en otro sitio, es deuda, no estilo. */
+
+:root {
+  /* Superficies. El fondo no es negro puro: en OLED el #000 con texto blanco
+     produce halos al desplazarse y el cristal no tiene nada que difuminar. */
+  --bg: #08080b;
+  --bg-elevated: #0f0f23;
+  --surface: #0c0c0d;
+  --surface-2: #181818;
+  --surface-3: #232323;
+  --sidebar: #000000;
+  --panel: #0c0c0f;
+
+  /* Texto */
+  --text: #f8fafc;
+  --text-2: #c7cbd6;
+  --text-3: #94a3b8;
+  --text-4: #64748b;
+  --muted: #9a9aa3;
+
+  /* Marca y estado. Un rojo, no dos: `--red` es el nombre heredado de la
+     cartelera y apunta al mismo valor que el acento. */
+  --accent: #e50914;
+  --accent-hover: #ff2b36;
+  --accent-soft: rgba(229, 9, 20, 0.16);
+  --accent-line: rgba(229, 9, 20, 0.55);
+  --red: var(--accent);
+  --red-hi: var(--accent-hover);
+  --gold: #f5c518;
+  --ok: #22c55e;
+  --danger: #ef4444;
+
+  /* Líneas */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  /* Canales para alfas sin repetir literales */
+  --bg-rgb: 8, 8, 11;
+  --accent-rgb: 229, 9, 20;
+  --white-rgb: 255, 255, 255;
+
+  /* Forma */
+  --radius: 8px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+  --sidebar-w: 236px;
+  --topbar-h: 68px;
+  --pad: clamp(20px, 3vw, 44px);
+  --card-w: clamp(168px, 12.9vw, 222px);
+
+  /* Tipografía. La app es de escritorio y no descarga webfonts: se usan las
+     del sistema. `--display` es la grotesca apretada de titulares; el cuerpo
+     va con la de interfaz. */
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --display: "Inter Tight", "Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI",
+    system-ui, sans-serif;
+
+  /* Sombra y movimiento */
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.8);
+  --glow: 0 0 10px rgba(var(--accent-rgb), 0.35);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 150ms;
+  --t: 220ms;
+  --t-slow: 300ms;
+
+  /* Cristal. Tres intensidades y nada más: el desenfoque se paga en GPU y
+     solo se usa donde hay algo detrás que merezca verse. */
+  --glass-blur-sm: 12px;
+  --glass-blur: 22px;
+  --glass-blur-lg: 34px;
+  --glass-tint: rgba(12, 12, 16, 0.62);
+  --glass-tint-strong: rgba(10, 10, 14, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-highlight: rgba(255, 255, 255, 0.34);
+  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  --glass-sheen-strong: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 38%,
+    transparent 74%
+  );
+  --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  /* Capas. Un solo sitio donde mirar antes de inventar un z-index. */
+  --z-card-hover: 5;
+  --z-rail-arrow: 8;
+  --z-topbar: 30;
+  --z-dock: 70;
+  --z-overlay: 90;
+  --z-player: 120;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  /* Los controles nativos (select, scrollbar, autofill) se pintan en oscuro. */
+  color-scheme: dark;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+img {
+  display: block;
+}
+
+::selection {
+  background: rgba(var(--accent-rgb), 0.35);
+  color: #fff;
+}
+
+/* Un solo anillo de foco para toda la app: visible con teclado, invisible con
+   ratón. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

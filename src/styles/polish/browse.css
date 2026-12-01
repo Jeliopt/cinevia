@@ -1,0 +1,814 @@
+/* ==========================================================================
+   Pulido de páginas — Explorar, Buscar y Mi lista
+   Referencia: bitflix/index.html (.page, .chips, .list-grid, .list-item,
+   .searchview, .searchbox, .results, .srow).
+   Se importa desde Browse.tsx, que App incluye de forma estática: así
+   SearchView puede usar estas clases sin tocar main.tsx.
+   Todo va bajo `.page` o `.searchview` para no rozar Home/Hero/Card.
+   ========================================================================== */
+
+.page.page--browse,
+.page.page--watchlist {
+  padding-bottom: 70px;
+}
+
+/* ------------------------------------------------------------- cabecera */
+
+.page .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px var(--pad) 0;
+}
+
+.page .page-head__main {
+  min-width: 0;
+}
+
+.page .page-head__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #fff;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.page .page-head__sub {
+  margin: 6px 0 0;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.page .page-head__aside {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 2px;
+}
+
+/* --------------------------------------------------------------- chips */
+
+.page .chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 14px var(--pad) 16px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page .chips::-webkit-scrollbar {
+  display: none;
+}
+
+.page .chips .chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfcfd6;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.page .chips .chip--active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.35);
+}
+
+/* --------------------------------------------------------------- grilla */
+
+/* Cartelera: tarjetas horizontales 16:9, como `.list-grid` del HTML. */
+.page .media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-items: start;
+  gap: 20px 12px;
+  padding: 0 var(--pad);
+}
+
+.page .media-grid > * {
+  min-width: 0;
+}
+
+.page .media-grid > .card,
+.page .list-item .card {
+  width: 100%;
+}
+
+/* El encuadre horizontal es de la página: Card se usa tal cual. */
+.page .media-grid .card__poster,
+.page .list-grid .card__poster {
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+}
+
+.page .media-grid .skeleton--card,
+.page .list-grid .skeleton--card {
+  width: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+}
+
+.page .media-grid > .card:focus-visible,
+.page .list-item .card:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* -------------------------------------------------------------- estados */
+
+/* `.empty` del HTML: sin caja, icono redondo, título y texto centrados. */
+.page .page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 70px var(--pad);
+  text-align: center;
+  color: var(--text-3);
+}
+
+.page .page-state .state {
+  gap: 14px;
+  padding: 0;
+}
+
+.page .page-state .state__title {
+  color: #f0f0f4;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.page .page-state .state__text {
+  max-width: 36ch;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.page .page-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.page .empty-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #8e8e98;
+}
+
+.page .empty-mark svg {
+  width: 26px;
+  height: 26px;
+}
+
+.page .page-state--error .empty-mark {
+  border-color: rgba(var(--accent-rgb), 0.35);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: #f2a0a0;
+}
+
+.page .page-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 10px var(--pad) 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(247, 215, 116, 0.24);
+  border-radius: 9px;
+  background: rgba(247, 215, 116, 0.08);
+  color: var(--warn-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.page .page-alert__text {
+  flex: 1 1 220px;
+}
+
+.page .page-alert__close {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(247, 215, 116, 0.35);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--warn-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Buscar — panel flotante (`.searchview` del HTML)
+   ========================================================================== */
+
+.searchview {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: calc(100dvh - 72px);
+  padding: 92px var(--pad) 40px;
+  overflow: hidden;
+  background: #050507;
+}
+
+.searchview__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.55;
+  filter: blur(22px) saturate(0.85);
+  transform: scale(1.08);
+  background:
+    radial-gradient(60% 50% at 18% 0%, rgba(var(--accent-rgb), 0.45), transparent 62%),
+    radial-gradient(48% 42% at 82% 8%, rgba(88, 52, 150, 0.4), transparent 66%),
+    radial-gradient(70% 60% at 50% 100%, rgba(30, 30, 44, 0.7), transparent 70%),
+    linear-gradient(160deg, #0b0b10, #050507);
+}
+
+.searchview__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(80% 70% at 50% 20%, rgba(6, 6, 10, 0.45), rgba(4, 4, 7, 0.92));
+}
+
+.searchview__panel {
+  position: relative;
+  z-index: 2;
+  width: min(780px, 100%);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(14, 14, 18, 0.92);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(26px) saturate(140%);
+  animation: panel-in 220ms var(--ease);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 16px 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.searchbox > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #b9b9c2;
+}
+
+.searchbox__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.searchbox__input::placeholder {
+  color: #8b8b95;
+}
+
+.searchbox .icon-btn {
+  width: 34px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.searchbox .icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.searchview__hint {
+  margin: 0;
+  padding: 16px 20px 8px;
+  color: #8b8b95;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.results {
+  max-height: min(58vh, 520px);
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.srow__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  background: linear-gradient(160deg, #1a1a22, #07070a);
+  color: #8e8e98;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.srow__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.srow__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+
+.srow__art svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* En una sugerencia no hay arte: el icono manda, sin velo encima. */
+.srow__art--icon::after {
+  display: none;
+}
+
+.srow__txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.srow__txt b {
+  display: block;
+  overflow: hidden;
+  color: #f2f2f6;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.srow__txt small {
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+.srow__chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #6c6c76;
+}
+
+.results__empty {
+  padding: 30px 20px 40px;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.results__empty b {
+  display: block;
+  margin-bottom: 4px;
+  color: #f0f0f4;
+  font-size: 14px;
+}
+
+.results__empty .btn {
+  margin-top: 16px;
+}
+
+.srow--skeleton {
+  cursor: default;
+}
+
+.srow--skeleton .srow__art {
+  border-color: transparent;
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-3) 37%, var(--surface) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.srow__line {
+  display: block;
+  height: 9px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-3) 37%, var(--surface) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.srow__line--title {
+  width: 46%;
+}
+
+.srow__line--meta {
+  width: 28%;
+  height: 7px;
+  margin-top: 7px;
+}
+
+/* --------------------------------------------------------------- hover */
+
+@media (hover: hover) and (pointer: fine) {
+  .page .chips .chip:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  .page .chips .chip--active:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+    color: #fff;
+  }
+
+  .page .page-alert__close:hover {
+    border-color: rgba(247, 215, 116, 0.6);
+    background: rgba(247, 215, 116, 0.12);
+  }
+
+  .searchbox .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .srow:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* ------------------------------------------------------------- pantallas */
+
+@media (max-width: 860px) {
+  .page .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .page .page-head__aside {
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .page .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .searchview {
+    padding-top: 84px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .searchbox {
+    padding-left: 16px;
+  }
+
+  .searchview__hint {
+    padding-left: 16px;
+  }
+
+  .results {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+}
+
+@media (max-height: 720px) {
+  .results {
+    max-height: 48vh;
+  }
+}
+
+/* ------------------------------------------------------------- reduced */
+
+@media (prefers-reduced-motion: reduce) {
+  .page .chips .chip,
+  .page .page-alert__close,
+  .srow {
+    transition: none !important;
+  }
+
+  .searchview__panel {
+    animation: none !important;
+  }
+
+  .srow--skeleton .srow__art,
+  .srow__line {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Explorar — cabecera de sección, filtros y final de lista
+   ========================================================================== */
+
+.browse {
+  padding-top: 6px;
+}
+
+.browse-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px var(--pad) 0;
+}
+
+.browse-head__main {
+  min-width: 0;
+}
+
+.browse-head__title {
+  color: #fff;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.browse-head__sub {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.browse-head__count {
+  flex: none;
+  padding-bottom: 5px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Los filtros de la sección son una fila que se arrastra, no cinco filas
+   envolviendo la pantalla cuando la fuente declara sesenta géneros. */
+.browse .grid__filters {
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 16px var(--pad) 0;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.browse .grid__filters::-webkit-scrollbar {
+  display: none;
+}
+
+.browse .grid__filters .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.browse .grid {
+  padding-top: 20px;
+}
+
+.browse-gridhead {
+  padding: 24px var(--pad) 0;
+  color: #f2f2f5;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.browse-cross {
+  padding: 12px var(--pad) 0;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.browse-cross a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.browse-cross a:hover {
+  color: var(--accent-hover);
+}
+
+.browse-end {
+  display: flex;
+  justify-content: center;
+  padding: 4px var(--pad) 48px;
+}
+
+.browse-end .btn {
+  min-width: 180px;
+}
+
+/* ==========================================================================
+   Buscar — pestañas por tipo, recientes y fila activa
+   ========================================================================== */
+
+.search-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.search-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.search-tabs .chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip__count {
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.search-recent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 4px;
+  color: #8b8b95;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.search-recent button {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #b9b9c2;
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+/* El panel cabe por encima de la barra inferior: la lista scrollea dentro y
+   no se mete debajo del dock. */
+.searchview__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 300px);
+}
+
+.searchview__panel > .results {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.srow.is-active {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.srow__rating {
+  flex: none;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-recent button:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 700px) {
+  .browse-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .browse-head__count {
+    padding-bottom: 0;
+  }
+
+  .browse .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 18px 10px;
+  }
+
+  .srow__rating {
+    display: none;
+  }
+
+  .search-tabs {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
