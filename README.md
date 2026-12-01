@@ -6,6 +6,11 @@ conexión.
 
 ---
 
+## Descargar
+
+El instalador de Windows está en **[Releases](../../releases/latest)**:
+`Cinevia_0.1.0_x64-setup.exe`. Ya trae mpv dentro; no hace falta nada más.
+
 ## Instalar
 
 Instalador: `src-tauri/target/release/bundle/nsis/Cinevia_0.1.0_x64-setup.exe`
@@ -19,6 +24,15 @@ npm run tauri dev
 ```
 
 Requisitos: Rust 1.77+, Node 20+, Visual Studio Build Tools 2022 con C++.
+Para compilar hace falta dejar `mpv.exe` en `src-tauri/resources/mpv/`
+(ver el README de esa carpeta: pesa 116 MB y no cabe en el repositorio).
+
+### Pruebas
+
+```powershell
+node scripts\check-logic.ts          # lógica de catálogos, filtros y recomendaciones
+cd src-tauri; cargo test --lib       # motor de torrents, con sembrador local
+```
 
 ---
 
