@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Binarios: sin conversión de saltos de línea.
+*.png binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.db binary
