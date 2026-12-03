@@ -2,6 +2,8 @@ mod addons;
 mod commands;
 pub mod download;
 mod error;
+#[cfg(target_os = "android")]
+mod mobile;
 pub mod models;
 mod net;
 pub mod player;
@@ -9,10 +11,14 @@ pub mod ranking;
 pub mod store;
 pub mod streamer;
 pub mod torrent;
+mod wake;
 
 use commands::AppState;
+#[cfg(desktop)]
 use std::path::PathBuf;
 use std::sync::Arc;
+#[cfg(target_os = "android")]
+use tauri::Emitter;
 use tauri::Manager;
 
 /// Fuentes que la app instala sola en el primer arranque. Sin esto la app abre
@@ -54,17 +60,38 @@ const APP_VERSION: &str = "0.1.0";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        // El updater habla con el `latest.json` de la última release del repo.
-        .plugin(tauri_plugin_updater::Builder::new().build())
+    let mut builder = tauri::Builder::default()
         // Tras instalar, hay que reiniciar: eso lo hace este plugin.
-        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_process::init());
+
+    // El updater habla con el `latest.json` de la última release del repo. En
+    // Android no aplica: las versiones se reparten como APK.
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+
+    // Puente con ExoPlayer/Media3. El plugin Kotlin vive en el proyecto de
+    // Android y este registro lo carga al arrancar la actividad.
+    #[cfg(target_os = "android")]
+    {
+        builder = builder.plugin(android_player_plugin());
+    }
+
+    builder
         .setup(|app| {
+            #[cfg(target_os = "android")]
+            android_logger::init_once(
+                android_logger::Config::default()
+                    .with_max_level(log::LevelFilter::Info)
+                    .with_tag("Cinevia"),
+            );
+
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
 
             let db = Arc::new(store::Db::open(&dir.join("cinevia.db"))?);
-            seed_defaults(&db);
+            seed_defaults(&db, &default_download_dir(app.handle()));
 
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(12))
@@ -73,7 +100,21 @@ pub fn run() {
 
             // Antes de abrir la ventana: si no hay red en el primer arranque
             // no se añade nada y el usuario ve el asistente de siempre.
+            // En Android no se puede bloquear el hilo principal (ANR): las
+            // fuentes se instalan en segundo plano y la portada se recarga con
+            // el evento cuando terminan.
+            #[cfg(desktop)]
             tauri::async_runtime::block_on(install_sources(&db, &http));
+            #[cfg(target_os = "android")]
+            {
+                let sources_db = db.clone();
+                let sources_http = http.clone();
+                let sources_app = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    install_sources(&sources_db, &sources_http).await;
+                    let _ = sources_app.emit("cinevia:sources", ());
+                });
+            }
 
             let listen = db.get_bool("listen_incoming", false);
             let engine = Arc::new(tauri::async_runtime::block_on(torrent::Engine::start(
@@ -85,16 +126,32 @@ pub fn run() {
                 tauri::async_runtime::block_on(streamer::Streamer::start(engine.clone()))?,
             );
 
+            let awake = Arc::new(wake::Awake::new(app.handle()));
+
+            #[cfg(target_os = "android")]
+            let net = net::NetWatch::start(Arc::new(mobile::Bridge::new(app.handle())));
+            #[cfg(not(target_os = "android"))]
+            let net = net::NetWatch::start();
+
+            #[cfg(desktop)]
             let player = Arc::new(player::Player::new(
                 mpv_path(),
                 Some(dir.join("logs").join("mpv.log")),
             ));
+            #[cfg(target_os = "android")]
+            let player = Arc::new(player::Player::new(app.handle(), awake.clone()));
+
             player.set_languages(
                 &db.get_setting("audio_lang").unwrap_or_else(|| "es".into()),
                 &db.get_setting("sub_lang").unwrap_or_else(|| "es".into()),
             );
 
-            let downloads = Arc::new(download::Downloads::new(engine.clone(), db.clone()));
+            let downloads = Arc::new(download::Downloads::new(
+                engine.clone(),
+                db.clone(),
+                net.clone(),
+                awake.clone(),
+            ));
             downloads.start();
 
             let anime_index = commands::load_anime_index(&db);
@@ -102,7 +159,7 @@ pub fn run() {
             let state = Arc::new(AppState {
                 db,
                 http,
-                net: net::NetWatch::start(),
+                net,
                 engine,
                 streamer,
                 player,
@@ -166,6 +223,8 @@ pub fn run() {
             commands::get_settings,
             commands::set_setting,
             commands::net_state,
+            commands::app_insets,
+            commands::app_fullscreen,
         ])
         .run(tauri::generate_context!())
         .expect("error al arrancar Cinevia");
@@ -238,7 +297,7 @@ fn spawn_surface_watchdog(handle: tauri::AppHandle) {
                 was_active = true;
             } else if was_active {
                 was_active = false;
-                state.player.show_surface(false);
+                state.player.show_surface(false).await;
             }
         }
     });
@@ -265,12 +324,23 @@ fn spawn_progress_saver(handle: tauri::AppHandle) {
             if !status.active || status.duration <= 0.0 {
                 continue;
             }
+
+            // En una red medida la reproducción se pausa sola: el torrent
+            // seguiría bajando bytes de la tarifa del usuario.
+            if state.net.metered() && !state.db.get_bool("allow_metered", false) {
+                if !status.paused {
+                    let _ = state.player.pause(true).await;
+                }
+                continue;
+            }
+
             let _ = state.db.save_progress(&context, status.position, status.duration);
         }
     });
 }
 
-fn seed_defaults(db: &store::Db) {    let defaults: [(&str, String); 8] = [
+fn seed_defaults(db: &store::Db, download_dir: &str) {
+    let defaults: [(&str, String); 8] = [
         ("locale", "es".to_string()),
         ("audio_lang", "es".to_string()),
         ("sub_lang", "es".to_string()),
@@ -278,7 +348,7 @@ fn seed_defaults(db: &store::Db) {    let defaults: [(&str, String); 8] = [
         ("resolution", "1080p".to_string()),
         ("listen_incoming", "0".to_string()),
         ("sources_url", String::new()),
-        ("download_dir", default_download_dir()),
+        ("download_dir", download_dir.to_string()),
     ];
 
     for (key, value) in defaults {
@@ -288,14 +358,33 @@ fn seed_defaults(db: &store::Db) {    let defaults: [(&str, String); 8] = [
     }
 }
 
-fn default_download_dir() -> String {
-    std::env::var("USERPROFILE")
-        .map(|home| format!("{home}\\Videos\\Cinevia"))
-        .unwrap_or_else(|_| "C:\\Cinevia".to_string())
+/// Carpeta de descargas por defecto. En Android se usa el directorio externo
+/// privado de la app (`Android/data/<paquete>/files/Download/Cinevia`): se puede
+/// abrir desde un gestor de archivos, no pide permisos y sobrevive a la app.
+fn default_download_dir(app: &tauri::AppHandle) -> String {
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+        return app
+            .path()
+            .download_dir()
+            .map(|dir| dir.join("Cinevia"))
+            .or_else(|_| app.path().app_data_dir().map(|dir| dir.join("downloads")))
+            .map(|dir| dir.to_string_lossy().to_string())
+            .unwrap_or_else(|_| "Cinevia".to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        std::env::var("USERPROFILE")
+            .map(|home| format!("{home}\\Videos\\Cinevia"))
+            .unwrap_or_else(|_| "C:\\Cinevia".to_string())
+    }
 }
 
 /// mpv viaja dentro del instalador. En desarrollo vive en `src-tauri/resources`,
 /// en el build queda junto al ejecutable.
+#[cfg(desktop)]
 fn mpv_path() -> PathBuf {
     let mut candidates: Vec<PathBuf> = Vec::new();
 
@@ -318,4 +407,19 @@ fn mpv_path() -> PathBuf {
         }
     }
     PathBuf::from("mpv")
+}
+
+/// Plugin móvil de vídeo. Se registra con el nombre que usa el puente Rust
+/// (`mobile::PLUGIN_NAME`) y carga la clase Kotlin del proyecto de Android.
+#[cfg(target_os = "android")]
+fn android_player_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new(mobile::PLUGIN_NAME)
+        .setup(|_app, api| {
+            let handle = api
+                .register_android_plugin("app.cinevia.desktop", "CineviaPlayerPlugin")
+                .map_err(|error| error.to_string())?;
+            mobile::set_handle(handle);
+            Ok(())
+        })
+        .build()
 }

@@ -4,6 +4,7 @@ import { api, errorText } from "../lib/api";
 import type { AddonInfo, NetState, Settings as SettingsData } from "../lib/types";
 import { ErrorState, Loading } from "../components/States";
 import { UpdateCard } from "../components/UpdateCard";
+import { isAndroid } from "../lib/platform";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -102,6 +103,7 @@ function Switch({
 
 export function Settings() {
   const [data, setData] = useState<SettingsData | null>(null);
+  const android = isAndroid();
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -379,7 +381,11 @@ export function Settings() {
 
           <Row
             label="Abrir puerto para recibir peers"
-            hint="Más velocidad en torrents con pocos seeds. Windows pedirá permiso de firewall la primera vez; requiere reiniciar la app para aplicarse."
+            hint={
+              android
+                ? "Más velocidad en torrents con pocos seeds. Abre un puerto de la red local; requiere reiniciar la app."
+                : "Más velocidad en torrents con pocos seeds. Windows pedirá permiso de firewall la primera vez; requiere reiniciar la app para aplicarse."
+            }
           >
             <Switch
               checked={data.listenIncoming}
@@ -503,13 +509,15 @@ export function Settings() {
           />
         </Card>
 
-        <Card title="Actualizaciones">
-          <UpdateCard />
-          <Row
-            label="Cómo funciona"
-            hint="La app compara su versión con la última release del repositorio y descarga la nueva firmada. En el arranque solo comprueba una vez."
-          />
-        </Card>
+        {android ? null : (
+          <Card title="Actualizaciones">
+            <UpdateCard />
+            <Row
+              label="Cómo funciona"
+              hint="La app compara su versión con la última release del repositorio y descarga la nueva firmada. En el arranque solo comprueba una vez."
+            />
+          </Card>
+        )}
       </div>
     </section>
   );

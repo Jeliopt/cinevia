@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Android y táctil
+   La interfaz es la misma que en escritorio. Aquí solo se resuelven las cosas
+   que el sistema operativo cambia: barras que ocupan sitio, dedos en vez de
+   ratón y el reproductor en horizontal.
+   ========================================================================== */
+
+:root {
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+  --safe-right: 0px;
+}
+
+html[data-platform="android"] {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-platform="android"] body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* En Android el webview va a sangre: el contenido empieza debajo de la barra
+   de estado y la navegación no puede quedar bajo la barra de gestos. */
+html[data-platform="android"] .app {
+  height: 100dvh;
+}
+
+html[data-platform="android"] .main {
+  padding-top: var(--safe-top);
+  padding-bottom: calc(110px + var(--safe-bottom));
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+html[data-platform="android"] .docknav {
+  bottom: calc(18px + var(--safe-bottom));
+}
+
+@media (max-width: 760px) {
+  html[data-platform="android"] .main {
+    padding-bottom: calc(100px + var(--safe-bottom));
+  }
+
+  html[data-platform="android"] .docknav {
+    bottom: calc(12px + var(--safe-bottom));
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-platform="android"] .main {
+    padding-bottom: calc(86px + var(--safe-bottom));
+  }
+}
+
+/* ------------------------------------------------------------- reproductor */
+
+html[data-platform="android"] .player.lg-player {
+  height: 100dvh;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+html[data-platform="android"] .lg-top {
+  padding-top: calc(12px + var(--safe-top));
+}
+
+html[data-platform="android"] .lg-deck {
+  padding-bottom: max(12px, calc(10px + var(--safe-bottom)));
+}
+
+/* Con las barras ocultas no hay hueco que reservar. `!important` porque las
+   variables se escriben en línea desde JS con el tamaño real de las barras. */
+html[data-immersive="true"] {
+  --safe-top: 0px !important;
+  --safe-bottom: 0px !important;
+  --safe-left: 0px !important;
+  --safe-right: 0px !important;
+}
+
+/* ------------------------------------------------------------ táctil */
+
+@media (pointer: coarse) {
+  /* El teclado físico no existe: la pista de atajos solo ocupa sitio. */
+  .lg-sheet__hint,
+  .search-pill kbd {
+    display: none;
+  }
+
+  .lg-icon,
+  .lg-skipbtn,
+  .lg-back,
+  .lg-options {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  .lg-seek {
+    height: 36px;
+  }
+
+  .docknav__item {
+    min-height: 48px;
+  }
+
+  .lg-dock {
+    gap: 6px;
+  }
+}
+
+/* Evita que el webview haga zoom al enfocar un campo. */
+html[data-platform="android"] .input,
+html[data-platform="android"] .search-pill__input,
+html[data-platform="android"] .select,
+html[data-platform="android"] textarea {
+  font-size: 16px;
+}
+
+/* Los controles, las carátulas y los botones no se seleccionan como texto. */
+html[data-platform="android"] .app,
+html[data-platform="android"] .player {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-platform="android"] input,
+html[data-platform="android"] textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+html[data-platform="android"] ::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* ------------------------------------------------- móvil en horizontal */
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .lg-top {
+    padding-top: calc(4px + var(--safe-top));
+    padding-bottom: 2px;
+  }
+
+  .lg-now__meta {
+    display: none;
+  }
+
+  .lg-deck {
+    gap: 6px;
+    padding-top: 2px;
+    padding-bottom: max(6px, calc(4px + var(--safe-bottom)));
+  }
+
+  .lg-dock {
+    min-height: 50px;
+    padding: 4px 8px;
+  }
+
+  .lg-play {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lg-sheet {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .lg-sheet {
+    max-height: 42vh;
+    overflow-y: auto;
+  }
+}
+
+/* El muelle no cabe entero en pantallas muy estrechas: los saltos de 10 s
+   siguen disponibles en la hoja de opciones. */
+@media (max-width: 380px) {
+  .lg-time--total,
+  .lg-skipbtn {
+    display: none;
+  }
+
+  .lg-dock {
+    gap: 4px;
+  }
+}

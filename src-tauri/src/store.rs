@@ -94,6 +94,12 @@ impl Db {
         let _ = conn.execute("ALTER TABLE progress ADD COLUMN media_type TEXT", []);
         let _ = conn.execute("ALTER TABLE progress ADD COLUMN season INTEGER", []);
         let _ = conn.execute("ALTER TABLE progress ADD COLUMN episode INTEGER", []);
+        // Una descarga pausada por datos móviles no se pierde al cerrar la app:
+        // vuelve a la cola y solo arranca cuando la red lo permite.
+        let _ = conn.execute(
+            "UPDATE downloads SET state = 'queued' WHERE state = 'paused'",
+            [],
+        );
         Ok(Self {
             conn: Mutex::new(conn),
         })

@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { api, errorText } from "../lib/api";
 import type { PlayCandidateArgs, PlayerAction, TrackKind } from "../lib/api";
 import { navigate } from "../lib/router";
+import { isAndroid, setImmersive } from "../lib/platform";
 import type { Candidate, Meta, PlayContext, PlayerStatus, Track } from "../lib/types";
 
 const STATUS_POLL_MS = 700;
@@ -317,6 +318,10 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
   const [dragValue, setDragValue] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // En Android la pantalla completa la resuelve el sistema (barras + giro),
+  // no la API del navegador.
+  const [immersive, setImmersiveState] = useState(false);
+  const android = isAndroid();
   const [volume, setVolume] = useState(sessionVolume);
   const [muted, setMuted] = useState(sessionMuted);
   const [ended, setEnded] = useState(false);
@@ -339,6 +344,7 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
   const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
   const volumeTimer = useRef<number | null>(null);
   const volumeLatest = useRef(sessionVolume);
+  const statusRef = useRef<PlayerStatus | null>(null);
 
   const pushLayout = useCallback(() => {
     const el = stageRef.current;
@@ -501,7 +507,10 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
     const tick = async () => {
       try {
         const next = await api.playerStatus();
-        if (!cancelled) setStatus(next);
+        if (!cancelled) {
+          statusRef.current = next;
+          setStatus(next);
+        }
       } catch {
         // mpv tarda en contestar al arrancar: el siguiente tick lo recoge.
       }
@@ -535,11 +544,21 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
   }, []);
 
   useEffect(() => {
+    if (android) return;
     const sync = () => setIsFullscreen(document.fullscreenElement !== null);
     sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
-  }, []);
+  }, [android]);
+
+  // Al salir del reproductor se devuelve el teléfono a vertical y se muestran
+  // otra vez las barras del sistema.
+  useEffect(() => {
+    if (!android) return;
+    return () => {
+      void setImmersive(false);
+    };
+  }, [android]);
 
   useEffect(() => {
     sessionVolume = volume;
@@ -590,6 +609,39 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
     setNotice("");
     void api.playerControl({ action, value }).catch((e: unknown) => setNotice(errorText(e)));
   };
+
+  // Datos móviles: el motor de torrents seguiría bajando aunque el vídeo esté
+  // pausado. Se pausa y se dice por qué; al volver el WiFi, el usuario decide
+  // si sigue.
+  useEffect(() => {
+    let cancelled = false;
+
+    const check = async () => {
+      try {
+        const net = await api.netState();
+        if (cancelled) return;
+        if (!net.metered || net.allowMetered) return;
+        const live = statusRef.current;
+        if (!live?.active || live.paused) return;
+        control("pause");
+        setNotice(
+          "Estás con datos móviles. La reproducción se pausó; actívalo en Ajustes para continuar.",
+        );
+      } catch {
+        // Sin vigilancia de red no se puede afirmar que haya corte.
+      }
+    };
+
+    void check();
+    const timer = window.setInterval(() => {
+      void check();
+    }, 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const qualityOptions = useMemo(() => qualityOptionsFor(candidates), [candidates]);
   const audioTracks = useMemo(() => tracks.filter((t) => t.kind === "audio"), [tracks]);
@@ -792,6 +844,12 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
   };
 
   const toggleFullscreen = () => {
+    if (android) {
+      const next = !immersive;
+      setImmersiveState(next);
+      void setImmersive(next);
+      return;
+    }
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen();
   };
@@ -1284,9 +1342,13 @@ export function Player({ mediaType, id, season, episode }: PlayerProps) {
             type="button"
             className="lg-icon"
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            aria-label={
+              (android ? immersive : isFullscreen)
+                ? "Salir de pantalla completa"
+                : "Pantalla completa"
+            }
           >
-            <FullscreenIcon active={isFullscreen} />
+            <FullscreenIcon active={android ? immersive : isFullscreen} />
           </button>
 
           {nextEpisode ? (

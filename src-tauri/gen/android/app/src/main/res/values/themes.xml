@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- La app es dark: fijar el tema evita que un teléfono en modo claro pinte
+         la barra de estado con iconos oscuros sobre nuestro fondo negro. -->
+    <style name="Theme.cinevia" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">#08080b</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

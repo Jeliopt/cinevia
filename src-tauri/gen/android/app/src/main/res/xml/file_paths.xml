@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Solo el directorio privado de la app: las descargas viven ahí. -->
+  <external-files-path name="cinevia_external" path="." />
+  <cache-path name="cinevia_cache" path="." />
+  <files-path name="cinevia_files" path="." />
+</paths>

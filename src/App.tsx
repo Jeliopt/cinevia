@@ -10,6 +10,7 @@ import { Player } from "./features/Player";
 import { Watchlist } from "./features/Watchlist";
 import { api, isTauri } from "./lib/api";
 import { checkForUpdates, installUpdate, useUpdater } from "./lib/updater";
+import { applyPlatform } from "./lib/platform";
 import { navigate, useRoute } from "./lib/router";
 import type { Route } from "./lib/router";
 
@@ -117,6 +118,12 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const update = useUpdater();
   const tauri = isTauri();
+
+  // Android necesita saber cuánto ocupan las barras del sistema y marcar el
+  // documento para el CSS. En escritorio no hace nada.
+  useEffect(() => {
+    void applyPlatform();
+  }, []);
 
   // Una comprobación al arrancar. Si hay versión nueva se avisa con el banner;
   // si no hay red, el fallo se calla y queda la comprobación manual en Ajustes.

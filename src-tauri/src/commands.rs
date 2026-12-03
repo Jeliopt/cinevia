@@ -765,6 +765,14 @@ pub async fn play_candidate(
     url: Option<String>,
     headers: Option<Vec<(String, String)>>,
 ) -> Result<PlayResult> {
+    // En el teléfono, una red medida no puede lanzar un torrent sin permiso:
+    // un 4K son varios gigas antes de que el usuario se dé cuenta.
+    if state.net.metered() && !state.db.get_bool("allow_metered", false) {
+        return Err(Error::msg(
+            "Estás usando datos móviles. Activa «Permitir datos móviles» en Ajustes para reproducir así.",
+        ));
+    }
+
     // Retomar donde se dejó, salvo que la interfaz pida un punto concreto.
     // Va antes que nada: un enlace directo también reanuda.
     let resume_at = if start_at > 1.0 {
@@ -1034,36 +1042,84 @@ pub async fn list_watchlist(state: Ctx<'_>) -> Result<Vec<WatchItem>> {
 }
 
 #[tauri::command]
-pub fn video_layout(
+pub async fn video_layout(
     state: Ctx<'_>,
-    window: tauri::Window,
+    app: tauri::AppHandle,
     x: f64,
     y: f64,
     width: f64,
     height: f64,
 ) -> Result<()> {
-    // Solo en escritorio incrustamos una superficie nativa. En Android el
-    // vídeo lo pinta el reproductor del sistema sobre su propia vista.
+    // En escritorio se incrusta una superficie nativa (mpv) y las coordenadas
+    // vienen en píxeles CSS de la ventana. En Android la vista la coloca el
+    // plugin de Media3: recibe píxeles CSS y aplica la densidad del teléfono.
     #[cfg(desktop)]
     {
+        use tauri::Manager;
+        let window = app
+            .get_webview_window("main")
+            .ok_or_else(|| Error::msg("No se pudo obtener la ventana"))?;
         let Ok(hwnd) = window.hwnd() else {
             return Err(Error::msg("No se pudo obtener la ventana"));
         };
         let scale = window.scale_factor().unwrap_or(1.0);
         state.player.set_parent(hwnd.0 as i64);
-        state.player.layout(
-            (x * scale).round() as i32,
-            (y * scale).round() as i32,
-            (width * scale).round() as i32,
-            (height * scale).round() as i32,
-        );
+        state
+            .player
+            .layout(
+                (x * scale).round() as i32,
+                (y * scale).round() as i32,
+                (width * scale).round() as i32,
+                (height * scale).round() as i32,
+            )
+            .await;
     }
 
     #[cfg(not(desktop))]
     {
-        let _ = (&state, &window, x, y, width, height);
+        let _ = &app;
+        state
+            .player
+            .layout(
+                x.round() as i32,
+                y.round() as i32,
+                width.round() as i32,
+                height.round() as i32,
+            )
+            .await;
     }
 
+    Ok(())
+}
+
+/// Barras del sistema en píxeles CSS. En escritorio vuelve todo a cero: la
+/// ventana ya tiene su marco y el webview no va a sangre.
+#[tauri::command]
+pub async fn app_insets(app: tauri::AppHandle) -> Result<crate::models::Insets> {
+    #[cfg(target_os = "android")]
+    {
+        Ok(crate::mobile::insets(&app).await)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(crate::models::Insets::default())
+    }
+}
+
+/// Pantalla completa real en el teléfono: esconde las barras del sistema y
+/// gira a horizontal. En escritorio lo hace la API del navegador y aquí no hay
+/// nada que tocar.
+#[tauri::command]
+pub async fn app_fullscreen(app: tauri::AppHandle, active: bool) -> Result<()> {
+    #[cfg(target_os = "android")]
+    {
+        crate::mobile::set_fullscreen(&app, active).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (&app, active);
+    }
     Ok(())
 }
 
@@ -1290,7 +1346,7 @@ pub async fn set_setting(state: Ctx<'_>, key: String, value: String) -> Result<(
 pub async fn net_state(state: Ctx<'_>) -> Result<NetState> {
     Ok(NetState {
         online: state.net.online(),
-        metered: false,
+        metered: state.net.metered(),
         allow_metered: state.db.get_bool("allow_metered", false),
     })
 }

@@ -123,6 +123,14 @@ export type WatchlistToggleArgs = {
 
 export type TrackKind = "audio" | "sub";
 
+/** Barras del sistema en píxeles CSS (Android). En escritorio todo va a cero. */
+export type Insets = {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+
 // --- Implementaciones. Se declaran una vez y se exportan con los dos nombres,
 // --- porque las vistas antiguas siguen llamando a las claves snake_case.
 
@@ -221,6 +229,13 @@ const setSetting = (args: { key: string; value: string }): Promise<null> =>
 
 const netState = (): Promise<NetState> => call<NetState>("net_state");
 
+/** Barras del sistema: el webview de Android va a sangre. */
+const appInsets = (): Promise<Insets> => call<Insets>("app_insets");
+
+/** Pantalla completa nativa (barras ocultas + giro a horizontal). */
+const appFullscreen = (active: boolean): Promise<null> =>
+  call<null>("app_fullscreen", { active });
+
 const getProgress = (args: {
   mediaId: string;
   videoId: string | null;
@@ -284,6 +299,8 @@ export const api = {
   getSettings,
   setSetting,
   netState,
+  appInsets,
+  appFullscreen,
   getProgress,
   listContinue,
   watchlistToggle,

@@ -1,5 +1,7 @@
+use crate::net::NetWatch;
 use crate::store::Db;
 use crate::torrent::{Engine, DOWNLOAD_METADATA_LIMIT};
+use crate::wake::Awake;
 use anyhow::anyhow;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -77,14 +79,18 @@ pub fn resolve_path(folder: &str, relative: &str) -> Option<String> {
 pub struct Downloads {
     engine: Arc<Engine>,
     db: Arc<Db>,
+    net: NetWatch,
+    awake: Arc<Awake>,
     active: Mutex<HashSet<i64>>,
 }
 
 impl Downloads {
-    pub fn new(engine: Arc<Engine>, db: Arc<Db>) -> Self {
+    pub fn new(engine: Arc<Engine>, db: Arc<Db>, net: NetWatch, awake: Arc<Awake>) -> Self {
         Self {
             engine,
             db,
+            net,
+            awake,
             active: Mutex::new(HashSet::new()),
         }
     }
@@ -105,6 +111,12 @@ impl Downloads {
     }
 
     async fn pump(self: &Arc<Self>) {
+        // Con datos móviles y el ahorro activado no se arrancan trabajos
+        // nuevos; los que ya están en marcha terminan sin cortar el archivo.
+        if self.net.metered() && !self.db.get_bool("allow_metered", false) {
+            return;
+        }
+
         let free = MAX_ACTIVE.saturating_sub(self.running());
         if free == 0 {
             return;
@@ -129,6 +141,9 @@ impl Downloads {
     }
 
     async fn run_job(self: Arc<Self>, job: Job) {
+        // Mientras el trabajo viva, el proceso no se puede congelar: en Android
+        // eso significa un servicio en primer plano.
+        self.awake.acquire().await;
         let result = self.run_inner(&job).await;
 
         match result {
@@ -144,6 +159,7 @@ impl Downloads {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .remove(&job.id);
+        self.awake.release().await;
     }
 
     async fn run_inner(&self, job: &Job) -> anyhow::Result<Option<String>> {
@@ -159,7 +175,27 @@ impl Downloads {
             .set_download_state(job.id, "downloading", None, None)?;
 
         let mut last_total = 0u64;
+        let mut paused_by_metered = false;
         loop {
+            // Si la conexión pasa a datos móviles y el usuario no lo permite,
+            // se pausa el torrent (no se descarta): al volver el WiFi sigue
+            // donde estaba, con el archivo parcial intacto.
+            let blocked = self.net.metered() && !self.db.get_bool("allow_metered", false);
+            if blocked && !paused_by_metered {
+                self.engine.pause(&handle).await;
+                let _ = self.db.set_download_state(job.id, "paused", None, None);
+                paused_by_metered = true;
+            } else if !blocked && paused_by_metered {
+                self.engine.unpause(&handle).await;
+                let _ = self.db.set_download_state(job.id, "downloading", None, None);
+                paused_by_metered = false;
+            }
+
+            if blocked {
+                tokio::time::sleep(Duration::from_secs(3)).await;
+                continue;
+            }
+
             let (done, total, finished) = self.engine.progress(&handle);
             if total > 0 {
                 last_total = total;

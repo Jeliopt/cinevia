@@ -1,8 +1,8 @@
 # Cinevia
 
-App de escritorio para ver películas y series. Interfaz tipo Netflix, motor de
-torrents propio en Rust, reproductor mpv embebido, descargas para ver sin
-conexión.
+App para ver películas y series, en escritorio y en Android. Interfaz tipo
+Netflix, motor de torrents propio en Rust, reproductor nativo embebido y
+descargas para ver sin conexión.
 
 ---
 
@@ -33,6 +33,120 @@ Para compilar hace falta dejar `mpv.exe` en `src-tauri/resources/mpv/`
 node scripts\check-logic.ts          # lógica de catálogos, filtros y recomendaciones
 cd src-tauri; cargo test --lib       # motor de torrents, con sembrador local
 ```
+
+---
+
+## Android
+
+> Estado: compila y genera APK (debug y release). Falta la prueba en un
+> teléfono real: el reproductor, el servicio en primer plano y el
+> desplazamiento de la superficie nativa no se pueden validar sin dispositivo.
+
+Misma app, mismo motor y misma interfaz. En el teléfono el vídeo lo pinta
+**Media3 (ExoPlayer)** en una vista nativa que se coloca sobre el WebView con el
+mismo contrato que usa mpv en Windows; el resto —catálogos, ranking, torrents,
+descargas, progreso y Mi lista— es exactamente el mismo núcleo Rust.
+
+### Requisitos
+
+- Android SDK con **NDK 27** y JDK 17.
+- Los tres targets de Rust:
+  `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`.
+- Un teléfono con Android 7.0 (API 24) o superior y un WebView moderno.
+
+### Compilar
+
+```powershell
+cd cinevia
+npm install
+powershell -ExecutionPolicy Bypass -File scripts\android-build.ps1
+```
+
+El APK sale en `src-tauri/gen/android/app/build/outputs/apk/`. Sin
+`keystore.properties` se firma con la clave de depuración de Android y se puede
+instalar directamente. Para instalarlo:
+
+```powershell
+adb install -r src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release.apk
+```
+
+Si compilas con `-Debug` el APK lleva los símbolos del núcleo Rust y pesa
+bastante más, pero permite enganchar el depurador:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\android-build.ps1 -Debug
+adb install -r src-tauri\gen\android\app\build\outputs\apk\universal\debug\app-universal-debug.apk
+```
+
+Con un teléfono conectado y depuración USB activada también vale
+`npm run android`, que compila, instala y abre con recarga en caliente.
+
+### Firmar una versión de release
+
+```powershell
+keytool -genkeypair -v -keystore src-tauri\gen\android\keystore\cinevia.jks `
+  -alias cinevia -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Crea `src-tauri/gen/android/keystore.properties` (está en `.gitignore`):
+
+```properties
+storeFile=keystore/cinevia.jks
+storePassword=TU_CONTRASEÑA
+keyAlias=cinevia
+keyPassword=TU_CONTRASEÑA
+```
+
+Y compila:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\android-build.ps1
+powershell -ExecutionPolicy Bypass -File scripts\android-build.ps1 -Aab   # Play Store
+```
+
+Sin `keystore.properties` el APK de release se firma con la clave de depuración
+de Android: vale para instalarlo y probarlo, no para publicarlo. Para publicar,
+crea el keystore del apartado anterior y vuelve a compilar.
+
+### Qué cambia respecto a escritorio
+
+- **Reproductor.** Media3 en lugar de mpv. MKV, MP4, TS y WebM van por el mismo
+  servidor local con rangos, así que el seek sigue siendo instantáneo. El audio
+  DTS y algunos códecs exóticos dependen de los decodificadores del teléfono; si
+  el dispositivo no los tiene, ExoPlayer rechaza el archivo y la app prueba la
+  siguiente fuente.
+- **Pantalla completa.** El botón oculta las barras del sistema y gira a
+  horizontal. No usa la API del navegador, que en Android no controla el giro.
+- **Segundo plano.** Un servicio en primer plano mantiene vivo el motor de
+  torrents con la pantalla apagada. En Android 13+ pide permiso de
+  notificaciones al arrancar; sin él el servicio sigue funcionando, pero el
+  aviso no aparece en la cortina.
+- **Datos móviles.** La red se consulta con `NetworkCapabilities`, no con un
+  sondeo a ciegas. Con «Permitir datos móviles» apagado no arranca la
+  reproducción, las descargas nuevas no empiezan y las que están en curso se
+  pausan; al volver el WiFi siguen solas. Si el vídeo está en marcha y la red
+  cambia a datos, se pausa y se avisa en el reproductor.
+- **Descargas.** Van a
+  `Android/data/app.cinevia.desktop/files/Download/Cinevia` (directorio externo
+  privado de la app). Se puede abrir desde un gestor de archivos, no pide
+  permisos y sigue ahí si actualizas el APK sin desinstalar.
+- **Actualizaciones.** En Android se instala el APK nuevo a mano; la tarjeta de
+  actualizaciones y el updater solo existen en escritorio.
+- **UI.** La misma: barra superior, filas, ficha, muelle inferior y hoja de
+  opciones del reproductor. En el teléfono el dock baja al borde inferior, el
+  contenido respeta la barra de estado y los objetivos táctiles suben a 42-48
+  px.
+
+### Verificación rápida del núcleo Android
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\android-check.ps1
+```
+
+Compila el núcleo completo para `aarch64-linux-android` sin Gradle: es el primer
+gate cuando se toca algo de Rust o de dependencias.
+
+---
 
 ## Actualizaciones
 
@@ -181,24 +295,28 @@ cargo run --example library
 
 ```
 src/                    interfaz React + TypeScript
-  lib/                  contrato con Rust, router, formato
+  lib/                  contrato con Rust, router, formato, plataforma
   components/           Shell, Hero, Row, Card, estados
   features/             Home, Browse, Title, Player, Downloads, Settings
-  styles/               tokens.css, app.css, player.css
+  styles/               tokens.css, app.css, player.css, mobile.css
 src-tauri/              núcleo Rust
   src/commands.rs       21 comandos que expone a la interfaz
   src/addons.rs         protocolo de addons Stremio
   src/ranking.rs        puntuación de fuentes y elección de archivo
   src/torrent.rs        sesión librqbit, magnets, archivos
   src/streamer.rs       servidor local con rangos
-  src/player/           reproductor: mod.rs + mpv_windows.rs + unsupported.rs
+  src/player/           fachada: mpv_windows.rs (Windows) + media3.rs (Android)
+  src/mobile.rs         puente Rust ↔ plugin Kotlin de Android
+  src/wake.rs           servicio en primer plano mientras hay reproducción/descargas
   src/download.rs       cola de descargas
   src/store.rs          SQLite en WAL, caché, ajustes, progreso, mi lista
-  src/net.rs            vigilancia de conectividad
-  resources/mpv/        binario de mpv que viaja en el instalador
+  src/net.rs            conectividad y red medida
+  resources/mpv/        binario de mpv que viaja en el instalador de Windows
+  gen/android/          proyecto Android: plugin Media3, servicio y manifiesto
   examples/probe.rs     prueba torrent → rangos → mpv
   examples/library.rs   prueba progreso, continuar y mi lista
   examples/seed.rs      addon de pruebas para desarrollo
+  tauri.android.conf.json  bundle de Android sin recursos de escritorio
 ```
 
 ---
@@ -215,9 +333,7 @@ src-tauri/              núcleo Rust
   botón Reproducir dice que la fuente no devolvió torrents, casi siempre es que
   Torrentio está bloqueado por el DNS de tu proveedor: cambia el DNS a
   1.1.1.1 o añade tu AIOStreams en Ajustes → Fuentes.
-- **Android.** El entorno está preparado: `rustup` ya tiene los tres targets y
-  el NDK 27 está instalado. El script `scripts\android-check.ps1` configura el
-  compilador del NDK y compila el núcleo para el teléfono.
-- **Android.** La interfaz y el núcleo están separados a propósito, pero la capa
-  de reproductor (`player.rs`) es específica de Windows y el port necesita el
-  NDK y un dispositivo real para probarse.
+- **Android.** El port está en `src-tauri/gen/android` y `player/media3.rs`. Se
+  compila con `scripts\android-build.ps1`; el primer gate del núcleo es
+  `scripts\android-check.ps1`. Falta la prueba en un dispositivo real: el
+  reproductor y el servicio no se pueden validar sin teléfono.

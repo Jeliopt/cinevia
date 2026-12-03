@@ -123,7 +123,7 @@ impl Player {
         value
     }
 
-    pub fn layout(&self, x: i32, y: i32, width: i32, height: i32) {
+    pub async fn layout(&self, x: i32, y: i32, width: i32, height: i32) {
         *self.rect.lock().unwrap_or_else(|e| e.into_inner()) = (x, y, width, height);
         let hwnd = self.ensure_surface();
         if hwnd == 0 {
@@ -142,7 +142,11 @@ impl Player {
         }
     }
 
-    pub fn show_surface(&self, visible: bool) {
+    pub async fn show_surface(&self, visible: bool) {
+        self.set_surface_visible(visible);
+    }
+
+    fn set_surface_visible(&self, visible: bool) {
         let hwnd = self.video_hwnd.load(Ordering::Relaxed);
         if hwnd == 0 {
             return;
@@ -365,8 +369,8 @@ impl Player {
     ) -> anyhow::Result<()> {
         self.ensure_running().await?;
         let (x, y, w, h) = *self.rect.lock().unwrap_or_else(|e| e.into_inner());
-        self.layout(x, y, w, h);
-        self.show_surface(true);
+        self.layout(x, y, w, h).await;
+        self.show_surface(true).await;
 
         // Los hosters piden Referer/User-Agent y sin ellos devuelven 403. Se
         // limpia siempre: una cabecera vieja no debe viajar al siguiente archivo.
@@ -570,7 +574,7 @@ impl Player {
 
     pub async fn stop(&self) {
         let _ = self.request(json!(["stop"])).await;
-        self.show_surface(false);
+        self.show_surface(false).await;
     }
 
     pub fn shutdown(&self) {
@@ -583,6 +587,6 @@ impl Player {
             let _ = child.kill();
             let _ = child.wait();
         }
-        self.show_surface(false);
+        self.set_surface_visible(false);
     }
 }

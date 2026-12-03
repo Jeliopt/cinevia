@@ -257,6 +257,15 @@ impl Engine {
             .context("no se pudo abrir el archivo del torrent")
     }
 
+    /// Frena un torrent sin soltarlo: el archivo parcial y los peers se quedan.
+    pub async fn pause(&self, handle: &Arc<ManagedTorrent>) {
+        let _ = self.session.pause(handle).await;
+    }
+
+    pub async fn unpause(&self, handle: &Arc<ManagedTorrent>) {
+        let _ = self.session.unpause(handle).await;
+    }
+
     pub fn progress(&self, handle: &Arc<ManagedTorrent>) -> (u64, u64, bool) {
         let stats = handle.stats();
         (stats.progress_bytes, stats.total_bytes, stats.finished)

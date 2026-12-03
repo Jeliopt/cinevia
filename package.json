@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "android": "tauri android dev",
+    "android:build": "tauri android build --apk",
+    "android:debug": "tauri android build --debug --apk",
+    "android:check": "powershell -ExecutionPolicy Bypass -File scripts/android-check.ps1"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

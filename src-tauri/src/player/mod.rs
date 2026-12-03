@@ -1,5 +1,5 @@
 //! Reproductor. La app habla con esta fachada; debajo hay una implementación
-//! por plataforma. Añadir Android es añadir un archivo y una rama `cfg`.
+//! por plataforma: mpv en Windows, Media3/ExoPlayer en Android.
 
 use serde::Serialize;
 
@@ -33,7 +33,12 @@ mod mpv_windows;
 #[cfg(windows)]
 pub use mpv_windows::Player;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "android")]
+mod media3;
+#[cfg(target_os = "android")]
+pub use media3::Player;
+
+#[cfg(not(any(windows, target_os = "android")))]
 mod unsupported;
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "android")))]
 pub use unsupported::Player;

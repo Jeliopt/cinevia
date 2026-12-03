@@ -4,6 +4,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { errorText } from "./api";
+import { isAndroid } from "./platform";
 
 /**
  * Autoactualizador.
@@ -77,6 +78,8 @@ export async function ensureVersion(): Promise<string> {
  * se comprobó en esta sesión: el arranque no debe martillear GitHub.
  */
 export function checkForUpdates(force = false): Promise<void> {
+  // Android se actualiza reinstalando el APK: el plugin de escritorio no existe.
+  if (isAndroid()) return Promise.resolve();
   if (inflight) return inflight;
   if (!force && (state.phase === "available" || state.phase === "current")) {
     return Promise.resolve();
@@ -112,6 +115,7 @@ export function checkForUpdates(force = false): Promise<void> {
 
 /** Descarga e instala la actualización pendiente, y reinicia la app. */
 export async function installUpdate(): Promise<void> {
+  if (isAndroid()) return;
   if (!pending) {
     await checkForUpdates(true);
     if (!pending) return;

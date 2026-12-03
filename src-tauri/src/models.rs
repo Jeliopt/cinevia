@@ -250,3 +250,14 @@ pub struct NetState {
     pub metered: bool,
     pub allow_metered: bool,
 }
+
+/// Barras del sistema en píxeles CSS. En Android el webview va a sangre y la
+/// interfaz necesita saber cuánto ocupa el status bar y la barra de gestos.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Insets {
+    pub top: f64,
+    pub bottom: f64,
+    pub left: f64,
+    pub right: f64,
+}

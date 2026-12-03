@@ -8,6 +8,7 @@ const POLL_MS = 1200;
 const STATE_LABEL: Record<string, string> = {
   queued: "En cola",
   downloading: "Descargando",
+  paused: "En pausa · datos móviles",
   done: "Completada",
   error: "Error",
 };
@@ -16,12 +17,13 @@ const STATE_LABEL: Record<string, string> = {
 const STATE_TONE: Record<string, string> = {
   queued: "idle",
   downloading: "live",
+  paused: "idle",
   done: "ok",
   error: "bad",
 };
 
 // Descargas vivas arriba, cerradas abajo: lo que se mueve se lee primero.
-const ORDER: Record<string, number> = { downloading: 0, queued: 1, done: 2, error: 3 };
+const ORDER: Record<string, number> = { downloading: 0, paused: 1, queued: 2, done: 3, error: 4 };
 
 function sizeText(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "—";

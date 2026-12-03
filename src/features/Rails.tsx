@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { api, errorText } from "../lib/api";
 import type { ContinueItem, Preview, Row as RowData, WatchItem } from "../lib/types";
 import { buildBecause, buildRecommendations, buildStarter } from "../lib/recommend";
@@ -109,6 +110,30 @@ export function Rails({ scope, loadRows, setup, noRows }: Props) {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // En Android las fuentes de fábrica se instalan en segundo plano para no
+  // bloquear la apertura. Cuando terminan, este evento repinta la portada sin
+  // que el usuario vea el asistente de "añade una fuente".
+  useEffect(() => {
+    let alive = true;
+    let unlisten: (() => void) | undefined;
+
+    void listen("cinevia:sources", () => {
+      if (alive) void load();
+    })
+      .then((stop) => {
+        if (alive) unlisten = stop;
+        else stop();
+      })
+      .catch(() => {
+        // En modo navegador no hay evento: la carga inicial ya se hizo.
+      });
+
+    return () => {
+      alive = false;
+      unlisten?.();
+    };
   }, [load]);
 
   // Progreso y lista llegan de todo el catálogo: en la portada de anime solo

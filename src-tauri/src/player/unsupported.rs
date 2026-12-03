@@ -21,8 +21,8 @@ impl Player {
     pub fn ensure_surface(&self) -> i64 {
         0
     }
-    pub fn layout(&self, _x: i32, _y: i32, _width: i32, _height: i32) {}
-    pub fn show_surface(&self, _visible: bool) {}
+    pub async fn layout(&self, _x: i32, _y: i32, _width: i32, _height: i32) {}
+    pub async fn show_surface(&self, _visible: bool) {}
 
     pub async fn ensure_running(&self) -> Result<()> {
         Err(anyhow!("este sistema todavía no tiene reproductor integrado"))

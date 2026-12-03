@@ -15,11 +15,16 @@ import "./styles/polish/settings.css";
 import "./styles/liquid-glass.css";
 import "./styles/bottom-nav.css";
 import "./styles/refine.css";
+import "./styles/mobile.css";
+import { markPlatform } from "./lib/platform";
 
 const container = document.getElementById("root");
 if (!container) {
   throw new Error("Falta el nodo #root en index.html");
 }
+
+// Antes de pintar: el CSS de Android necesita saber en qué plataforma está.
+markPlatform();
 
 async function boot() {
   // `?mock` solo existe en desarrollo: permite trabajar y fotografiar la
