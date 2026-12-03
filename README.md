@@ -8,8 +8,13 @@ descargas para ver sin conexión.
 
 ## Descargar
 
-El instalador de Windows está en **[Releases](../../releases/latest)**:
-`Cinevia_0.1.0_x64-setup.exe`. Ya trae mpv dentro; no hace falta nada más.
+En **[Releases](../../releases)**:
+
+- **Windows 10/11 x64:** `Cinevia_0.1.1_x64-setup.exe`. Lleva mpv dentro; no
+  hace falta nada más.
+- **Android 7+ arm64:** `Cinevia_0.1.1_android-arm64.apk`. Firmado con la clave
+  de depuración: sirve para instalar y probar; para publicar, compila con tu
+  propio keystore (ver la sección Android).
 
 ## Instalar
 
