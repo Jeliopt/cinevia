@@ -76,6 +76,18 @@ impl Engine {
         opts.fastresume = true;
         opts.peer_limit = Some(200);
 
+        // En Android `directories` no resuelve un directorio de configuración
+        // fiable y el DHT persistente hacía fallar el arranque del motor.
+        // DHT sin persistencia y solo IPv4: los peers se siguen encontrando por
+        // DHT y por los trackers inyectados, sin depender de $HOME.
+        #[cfg(target_os = "android")]
+        {
+            opts.ipv4_only = true;
+            if let Some(dht) = opts.dht.as_mut() {
+                dht.persistence = None;
+            }
+        }
+
         if offline {
             opts.dht = None;
             opts.disable_trackers = true;
@@ -95,6 +107,13 @@ impl Engine {
 
         let session = Session::new_with_opts(cache_dir.clone(), opts)
             .await
+            .map_err(|error| {
+                log::error!(
+                    "motor de torrents: no se pudo iniciar la sesión en {}: {error:#}",
+                    cache_dir.display()
+                );
+                error
+            })
             .context("no se pudo iniciar el motor de torrents")?;
 
         Ok(Self { session })

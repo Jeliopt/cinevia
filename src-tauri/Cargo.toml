@@ -29,6 +29,7 @@ librqbit = { version = "9.1", default-features = false, features = ["rust-tls", 
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 tokio-util = { version = "0.7", features = ["io"] }
 bytes = "1"
+log = "0.4"
 
 # El autoactualizador solo existe en escritorio: en Android las versiones se
 # reparten por APK y el plugin no tiene nada que hacer.
@@ -46,7 +47,6 @@ windows-sys = { version = "0.61", features = [
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.14"
-log = "0.4"
 
 [profile.release]
 codegen-units = 1

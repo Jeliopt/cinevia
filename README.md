@@ -43,9 +43,9 @@ cd src-tauri; cargo test --lib       # motor de torrents, con sembrador local
 
 ## Android
 
-> Estado: compila y genera APK (debug y release). Falta la prueba en un
-> teléfono real: el reproductor, el servicio en primer plano y el
-> desplazamiento de la superficie nativa no se pueden validar sin dispositivo.
+> Estado: probado el arranque en un Redmi con Android 16 (fuentes, Home y
+> navegación). Falta reproducir un torrent y probar las descargas con la
+> pantalla apagada en el dispositivo.
 
 Misma app, mismo motor y misma interfaz. En el teléfono el vídeo lo pinta
 **Media3 (ExoPlayer)** en una vista nativa que se coloca sobre el WebView con el
@@ -137,6 +137,14 @@ crea el keystore del apartado anterior y vuelve a compilar.
   permisos y sigue ahí si actualizas el APK sin desinstalar.
 - **Actualizaciones.** En Android se instala el APK nuevo a mano; la tarjeta de
   actualizaciones y el updater solo existen en escritorio.
+- **Android 16/17.** El APK se compila con `targetSdk 36` a propósito. Con
+  `targetSdk 37` Android 17 exige el permiso runtime `ACCESS_LOCAL_NETWORK`
+  para los sockets de red local y el motor de torrents no arranca. Cuando Play
+  obligue a 37, hay que declarar el permiso y pedirlo antes de abrir el motor.
+- **DHT.** En Android el DHT va sin persistencia y solo IPv4: el directorio de
+  configuración que usa `directories` no es fiable en el teléfono y hacía
+  fallar el arranque. Los peers se siguen encontrando por DHT y por los
+  trackers inyectados en cada magnet.
 - **UI.** La misma: barra superior, filas, ficha, muelle inferior y hoja de
   opciones del reproductor. En el teléfono el dock baja al borde inferior, el
   contenido respeta la barra de estado y los objetivos táctiles suben a 42-48

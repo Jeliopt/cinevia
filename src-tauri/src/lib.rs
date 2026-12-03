@@ -117,10 +117,24 @@ pub fn run() {
             }
 
             let listen = db.get_bool("listen_incoming", false);
-            let engine = Arc::new(tauri::async_runtime::block_on(torrent::Engine::start(
-                dir.join("cache"),
+            let cache_dir = dir.join("cache");
+            log::info!(
+                "datos: {} · caché: {} · listen_incoming={listen}",
+                dir.display(),
+                cache_dir.display()
+            );
+            let engine = match tauri::async_runtime::block_on(torrent::Engine::start(
+                cache_dir,
                 listen,
-            ))?);
+            )) {
+                Ok(engine) => Arc::new(engine),
+                Err(error) => {
+                    log::error!("no se pudo iniciar el motor de torrents: {error:#}");
+                    // La cadena completa, no solo el contexto: en Android el
+                    // fallo se ve en el abort de Tauri y necesitamos la causa.
+                    return Err(format!("motor de torrents: {error:#}").into());
+                }
+            };
 
             let streamer = Arc::new(
                 tauri::async_runtime::block_on(streamer::Streamer::start(engine.clone()))?,

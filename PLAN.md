@@ -46,13 +46,14 @@ Implementado:
 
 Lo que falta:
 
-- Probar en un dispositivo real: reproducción con torrent vivo, cambio de
-  pista, subtítulos ASS, descarga con la pantalla apagada y servicio en primer
-  plano. Sin teléfono no se puede afirmar que funcione.
+- Probar en el dispositivo real lo que no cubre el arranque: reproducir un
+  torrent vivo, cambio de pista, subtítulos ASS, descargas y servicio con la
+  pantalla apagada. El arranque, las fuentes y Home ya se vieron funcionando en
+  un Redmi con Android 16.
 - Códecs: Media3 usa los decodificadores del sistema. DTS y algunos audios
   exóticos que mpv decodifica por software pueden no abrir en todos los equipos.
-- Firmar el APK/AAB de release y, si se publica fuera de este repo, decidir el
-  canal de distribución.
+- Firmar el APK/AAB de release con un keystore propio y, si se publica fuera de
+  este repo, decidir el canal de distribución.
 
 ### 3. Mejoras posibles, ya sin bloquear nada
 

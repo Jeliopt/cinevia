@@ -32,7 +32,12 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "app.cinevia.desktop"
         minSdk = 24
-        targetSdk = 37
+        // Android 17 (API 37) bloquea la red local salvo permiso runtime
+        // ACCESS_LOCAL_NETWORK. El motor de torrents abre sockets UDP para DHT
+        // y el arranque falla sin ese permiso. Con target 36 la app conserva el
+        // acceso implícito que da INTERNET; cuando Play exija 37 habrá que
+        // declarar el permiso y pedirlo antes de arrancar el motor.
+        targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
